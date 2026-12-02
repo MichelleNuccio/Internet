@@ -279,7 +279,13 @@ export function createExploration({THREE, model, surface, texture, planeTextures
 
     refreshLevel();
   }
-  function resize(){const field=document.querySelector('#field');eye.aspect=field.clientWidth/Math.max(1,field.clientHeight);eye.updateProjectionMatrix();}
+  function resize() {
+    const field = document.querySelector('#field');
+    eye.aspect = field.clientWidth / Math.max(1, field.clientHeight);
+    const halfFov = Math.max(Math.tan(THREE.MathUtils.degToRad(38)), .88 / Math.max(.33, eye.aspect));
+    eye.fov = THREE.MathUtils.radToDeg(2 * Math.atan(halfFov));
+    eye.updateProjectionMatrix();
+  }
   function move(forward,side,vertical,dt){
     const speed=.32*dt;
     eye.position.x+=(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed;
@@ -290,7 +296,7 @@ export function createExploration({THREE, model, surface, texture, planeTextures
   const field=document.querySelector('#field');
   field.addEventListener('pointerdown',e=>{if(!inside||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch};field.setPointerCapture(e.pointerId);});
   field.addEventListener('pointermove',e=>{if(!inside||!drag||drag.id!==e.pointerId)return;yaw=drag.yaw-(e.clientX-drag.x)*.005;pitch=THREE.MathUtils.clamp(drag.pitch-(e.clientY-drag.y)*.005,-1.45,1.45);face();});
-  const stop=()=>{drag=null;};field.addEventListener('pointerup',stop);field.addEventListener('pointercancel',stop);
+  const stop=()=>{drag=null;};field.addEventListener('pointerup',stop);field.addEventListener('pointercancel',stop);field.addEventListener('lostpointercapture',stop);
   field.addEventListener('wheel',e=>{if(!inside)return;e.preventDefault();move(0,0,-Math.sign(e.deltaY),.22);},{passive:false});
   window.addEventListener('storyboard-toggle',()=>{keys.clear();stop();});
   window.addEventListener('keydown',e=>{
@@ -313,7 +319,7 @@ export function createExploration({THREE, model, surface, texture, planeTextures
   info.addEventListener('click',()=>showEvidence(evidence.hidden));document.querySelector('#close-evidence').addEventListener('click',()=>showEvidence(false));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!evidence.hidden)showEvidence(false);});
   setOriginalMaterials(false);refreshLevel();
-  return {exit,resize,visit(index, focus, animateEntry){
+  return {exit,resize,roomFov: () => eye.fov,visit(index, focus, animateEntry){
     if (levels[index] && (!inside || chosen !== index)) enterLevel(index, focus, animateEntry);
   },update(dt, elapsed = dt){
     if(!inside&&transition){

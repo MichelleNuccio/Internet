@@ -1321,7 +1321,7 @@ async function startViewer() {
     unfoldStrips.classList.add('is-folding');
     barcode.style.visibility = 'hidden';
     const start = performance.now();
-    const perspective = viewport.height / (2 * Math.tan(THREE.MathUtils.degToRad(76 / 2)));
+    const perspective = viewport.height / (2 * Math.tan(THREE.MathUtils.degToRad((exploration?.roomFov() ?? 76) / 2)));
     overlay.style.perspective = `${perspective}px`;
     const faceWidth = Math.min(viewport.width * .65, viewport.height * .85);
     const faceHeight = faceWidth * .42;
@@ -1646,7 +1646,7 @@ async function startViewer() {
       context.fillStyle='#f3f1dd';context.font='24px monospace';context.fillText('CABLE DATA UNAVAILABLE',25,85);
       loadWarnings.push('3D viewer ready; some map data is unavailable.');
     }
-    const {createExploration}=await import('./explore.js?v=room-stories-roboto');
+    const {createExploration}=await import('./explore.js?v=mobile-layout');
     exploration=createExploration({THREE,model,surface,texture:atlasTexture,barcodePatterns,layerStories,planeTextures:new Map([[0,firstTexture],[2,atlasTexture]]),orbitCamera:camera,controls,onCamera:next=>{activeCamera=next;},onLevel:index=>{
       roomIndex = index;
       if (viewer.dataset.view === 'explore') syncPlaneSelector(index);
