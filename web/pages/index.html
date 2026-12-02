@@ -5,32 +5,81 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0000ff">
   <title>e-ntanglement / Enter the field</title>
-  <link rel="stylesheet" href="cube-style.css?v=inhabit-4">
+  <link rel="preload" href="../assets/fonts/Roboto.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css?v=centered-room">
   <script type="importmap">{"imports":{"three":"../assets/vendor/three/build/three.module.js","three/addons/":"../assets/vendor/three/examples/jsm/"}}</script>
-  <script type="module" src="cube-script.js?v=blue-desktop-6"></script>
+  <script type="module" src="script.js?v=swapped-cube-faces"></script>
+  <script type="module" src="connection-intro.js?v=hidden-preview-controls"></script>
 </head>
 <body>
+  <section id="connection-intro" aria-label="Connection prologue" hidden>
+    <button id="connect" type="button">Connect</button>
+    <div id="connection-scene" hidden>
+      <h2 id="connection-title" aria-label="hypernet" aria-hidden="true"><span class="connection-word-part" data-width="inter"><span id="connection-prefix"><span id="connection-prefix-text"></span></span></span><span class="connection-word-part" data-width="net"><span id="connection-suffix"></span></span></h2>
+    </div>
+    <button id="skip-connection" type="button">Skip intro</button>
+    <!-- The Sound of dial-up Internet by wtermini (CC0).
+         https://freesound.org/people/wtermini/sounds/546450/ -->
+    <audio id="dial-up" preload="auto" src="../assets/dial-up-26.m4a"></audio>
+  </section>
   <main id="viewer" aria-label="Explorable data vortex">
     <canvas id="field" tabindex="0" aria-label="Interactive vortex. Outside: drag to orbit. Inside: drag to look, WASD to move, Q and E to change height."></canvas>
-    <header class="heading"><h1>e-ntanglement</h1><p class="subtitle">Who owns the space<br>you are moving through?</p></header>
-    <button id="about-open" class="about-open" type="button" aria-controls="about-dialog" aria-expanded="false">ABOUT / PROJECT ↗</button>
-    <dialog id="about-dialog" aria-labelledby="about-title">
-      <header class="about-title"><h2 id="about-title">ABOUT / E-NTANGLEMENT</h2><form method="dialog"><button aria-label="Close About">×</button></form></header>
-      <div class="about-copy">
-        <p>The word <em>entanglement</em> is used in physics to describe the phenomenon in which two or more particles become interconnected, so that the state of one instantly influences the state of another, no matter how far apart they are.</p>
-        <p>Here, entanglement becomes a metaphor for the dependencies that shape the internet. A space created to connect people has become a place where connections turn into constraints: those who control data, platforms, and infrastructure define the terms of economic and political independence.</p>
-        <p>The internet is in continuous expansion, and we can only grasp a crystallization of its present condition. This project conceptualizes it as a three-dimensional space that can be explored and sectioned in countless directions. The vertical slice investigated here uses <strong>Control</strong> as a critical lens and <strong>Scale</strong> as a narrative line.</p>
-        <p><em>E-ntanglement</em> is a critical project that investigates who holds power over the internet and how each of us is entangled within it. The internet is its field of investigation; the interface is the medium through which it is represented. To navigate this topic, I allow myself to get lost in this infinite collection of data, remembering that data never represents objective truth, but that the way it is represented builds only one subjective narrative among many.</p>
-        <p>Nine different stories share one underlying plot: control has taken over the space created for connection. Who owns the power? What room remains for the people entangled within it? And if the internet is dead, what can still be saved?</p>
+    <nav id="view-selector" class="barcode-selector" aria-label="Project views" hidden>
+      <input id="view-position" class="barcode-track" type="range" min="0" max="6" step="0.01" value="0" aria-label="Project view" aria-valuetext="Observe">
+      <div id="view-stops" class="barcode-stops">
+        <button type="button" data-view="system">Observe</button>
+        <button type="button" data-view="brief">Understand</button>
+        <button type="button" data-view="concept">Map</button>
+        <button type="button" data-view="section">Cut</button>
+        <button type="button" data-view="vortex">Questioning</button>
+        <button type="button" data-view="unfold">Unfold</button>
+        <button type="button" data-view="explore">Inhabit</button>
       </div>
-      <footer class="about-footer">A THEORETICAL MACHINE / 09 FRAMES</footer>
+    </nav>
+    <nav id="face-selector" class="barcode-selector" aria-label="Understand cube faces" hidden>
+      <input id="face-position" class="barcode-track" type="range" min="0" max="3" step="1" value="0" aria-label="Cube face" aria-valuetext="Brief">
+      <div class="barcode-stops">
+        <button type="button">Brief</button>
+        <button type="button">Diagram</button>
+        <button type="button">Hypernet</button>
+        <button type="button">Seven layers</button>
+      </div>
+    </nav>
+    <nav id="plane-selector" class="barcode-selector" aria-label="Map planes" hidden>
+      <input id="plane-position" class="barcode-track" type="range" min="1" max="7" step="1" value="1" aria-label="Map plane" aria-valuetext="All planes">
+      <div id="plane-stops" class="barcode-stops">
+        <button type="button">Ownership</button>
+        <button type="button">Accessibility</button>
+        <button type="button">Geopolitics</button>
+        <button type="button">Extraction</button>
+        <button type="button">Epistemology</button>
+        <button type="button">Authenticity</button>
+        <button type="button">Resistance</button>
+      </div>
+    </nav>
+    <div id="term-selector" class="barcode-selector" role="group" aria-label="Cut terms" hidden>
+      <input id="term-position" class="barcode-track" type="range" min="1" max="1" step="1" value="1" aria-label="Semantic term">
+      <div class="term-readout">
+        <strong id="term-name"></strong>
+      </div>
+    </div>
+    <div id="question-selector" class="barcode-selector" role="group" aria-label="Questioning planes" hidden>
+      <input id="question-position" class="barcode-track" type="range" min="1" max="7" step="1" value="1" aria-label="Plane question">
+      <div id="question-readout" class="term-readout">
+        <strong id="question-layer"></strong>
+        <span id="question-text"></span>
+      </div>
+    </div>
+    <ol id="unfold-strips" aria-label="Unfolded layers" hidden></ol>
+    <dialog id="unfold-story" aria-labelledby="unfold-story-title">
+      <header><h2 id="unfold-story-title"></h2><form method="dialog"><button autofocus aria-label="Close story">×</button></form></header>
+      <div id="unfold-story-content"></div>
     </dialog>
     <div class="edge-text" aria-hidden="true">TERRITORY IS AN INTERFACE IS A TERRITORY IS AN INTERFACE</div>
-    <div class="mode-label"><span class="live-dot"></span><span id="view-mode">OBSERVING FROM OUTSIDE</span><output id="coordinates">X 0.00 / Y 0.00 / Z 0.00</output></div>
-    <button id="enter-vortex" class="enter" type="button" disabled><span>DON’T JUST<br>LOOK AT IT.</span><strong>ENTER ↘</strong></button>
-    <nav class="level-nav" aria-label="Level navigation">
-      <details open><summary>LEVELS <output id="selected-level">03 / 09</output></summary>
-        <p id="level-menu-help">Select to highlight. ENTER to go inside.</p>
+    <button id="enter-vortex" class="enter" type="button" disabled><span>DON’T JUST<br>LOOK AT IT.</span><strong>INHABIT ↘</strong></button>
+    <nav class="level-nav" aria-label="Level navigation" hidden>
+      <details open><summary>LEVELS <output id="selected-level">03 / 07</output></summary>
+        <p id="level-menu-help">Select to highlight. INHABIT to go inside.</p>
         <div id="level-list"></div>
         <div class="level-step"><button id="level-prev" aria-label="Previous level">↑ Previous</button><button id="level-next" aria-label="Next level">Next ↓</button></div>
         <button id="level-overview">↶ Overview</button>
@@ -44,7 +93,6 @@
       <p id="spatial-status" role="status">Caricamento atlante…</p>
     </aside>
     <section id="evidence" hidden><button id="close-evidence" aria-label="Close data note">×</button><h2>A location is an estimate.</h2><p>244 country / organization records. Amazon, Meta, Google, Microsoft. BGP snapshot: 01.10.2026.</p><p>The maps show observed IPv4 address space associated with selected organizations and estimated countries. They do not measure traffic, legal ownership or server buildings. Color: national share (power scale, gamma 0.3). Fixed-size, fixed-spacing points form a cartographic texture, not observed locations.</p><p>Repetition across walls is spatial, not quantitative. Source: Assignment 03 / Spatial Relatedness.</p></section>
-    <div id="inside-controls" hidden aria-label="Move inside the vortex"><button data-move="forward" aria-label="Forward">↑</button><button data-move="left" aria-label="Left">←</button><button data-move="back" aria-label="Backward">↓</button><button data-move="right" aria-label="Right">→</button><button data-move="up" aria-label="Up">＋</button></div>
     <nav id="story-dock" aria-label="Atlas storyboard" hidden>
       <p class="story-plane-label">PLANE 03 / SPATIAL RELATEDNESS</p>
       <div id="story-chapters"></div>
@@ -72,13 +120,19 @@
       <nav id="story-filmstrip" aria-label="The twenty storyboard plates"></nav>
       <p class="story-disclaimer">One plate at a time. Search and CSV refer to the selected plate dataset. — means unavailable. Scales and sources are shown on the maps.</p>
     </section>
-    <section id="cable-reader" hidden role="dialog" aria-modal="true" aria-label="Plane 01 desktop workspace">
-      <iframe id="cable-desktop-frame" title="Plane 01: charts, commented code, dataset and interactive globe"></iframe>
-    </section>
     <p id="status" role="status">Assembling the field…</p>
-    <p class="help" id="navigation-help">DRAG TO ORBIT · SCROLL TO APPROACH · SELECT A LEVEL TO ENTER</p>
     <div class="ticker" aria-hidden="true" hidden><div>THE INTERNET IS NOT ELSEWHERE ↗ WHOSE WORLD / HOW WIDE / WHICH WEB ↗ THE INTERNET IS NOT ELSEWHERE ↗ WHOSE WORLD / HOW WIDE / WHICH WEB ↗ </div></div>
     <noscript>Enable JavaScript to explore the vortex.</noscript>
   </main>
+  <div id="modem-controls" hidden>
+    <label for="modem-position">Dial-up</label>
+    <output id="modem-time">0:00 / 0:00</output>
+    <button id="modem-toggle" type="button">Play</button>
+    <input id="modem-position" type="range" min="0" max="0" value="0" step=".1" disabled>
+  </div>
+  <div id="construction-timeline" hidden>
+    <label for="construction-position">Construction preview</label>
+    <input id="construction-position" type="range" min="0" max="100" step="1" value="0">
+  </div>
 </body>
 </html>

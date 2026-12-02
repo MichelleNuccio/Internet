@@ -1,16 +1,92 @@
-export function createExploration({THREE, model, surface, texture, planeTextures=new Map([[2,texture]]), orbitCamera, controls, onCamera}) {
+export function createExploration({THREE, model, surface, texture, planeTextures=new Map([[2,texture]]), orbitCamera, controls, onCamera, onLevel, barcodePatterns, layerStories}) {
   const enter=document.querySelector('#enter-vortex'), levelsUI=document.querySelector('#level-list');
-  const help=document.querySelector('#navigation-help'), mode=document.querySelector('#view-mode');
-  const coordinates=document.querySelector('#coordinates'), pad=document.querySelector('#inside-controls');
   const rotation=document.querySelector('#rotation'), stretch=document.querySelector('#wall-height');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let inside=false, chosen=2, yaw=0, pitch=-.22, drag=null, wallFactor=1, shouldOrbit=!reduce, transition=null;
   const keys=new Set(), walls=[], originals=[];
+  let entry = null;
+  const entryDuration = 1.25;
   model.updateMatrixWorld(true);
   model.traverse(object=>{if(object.material) originals.push({object,opacity:object.material.opacity,transparent:object.material.transparent,materialVisible:object.material.visible,objectVisible:object.visible});});
   const position=surface.geometry.getAttribute('position');
   const heights=[...new Set(Array.from({length:position.count},(_,i)=>position.getY(i).toFixed(7)))].map(Number).sort((a,b)=>b-a);
   const rooms=new THREE.Group();rooms.name='Vertical data rooms';surface.add(rooms);
+  const interiorWall = new THREE.MeshBasicMaterial({color:0x101114,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+  const interiorFloor = new THREE.MeshBasicMaterial({color:0x171a19,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+  const interiorCeiling = new THREE.MeshBasicMaterial({color:0x0a0b0d,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+
+  const barcodeGeometry = new THREE.PlaneGeometry(1, 1);
+  const barcodeMaterials = barcodePatterns.map(bands => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 4;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    for (const {start, end, color} of bands) {
+      context.fillStyle = color;
+      context.fillRect(12 + start, 0, end - start, canvas.height);
+    }
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = texture?.anisotropy ?? 1;
+    return new THREE.MeshBasicMaterial({map});
+  });
+
+  function makeStoryPanel(story) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 380;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#101010';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = '#fff';
+    context.font = '300 28px Roboto, sans-serif';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    const lines = [];
+    let line = '';
+    for (const word of story.split(' ')) {
+      const next = line ? line + ' ' + word : word;
+      if (line && context.measureText(next).width > 1080) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = next;
+      }
+    }
+    lines.push(line);
+    const lineHeight = Math.min(42, (canvas.height - 52) / lines.length);
+    lines.forEach((text, index) => {
+      context.fillText(text, canvas.width / 2, canvas.height / 2 + (index - (lines.length - 1) / 2) * lineHeight);
+    });
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.Mesh(barcodeGeometry, new THREE.MeshBasicMaterial({map}));
+  }
+
+  function roomCap(corners, center, ceiling){
+    const vertices = [];
+    for (let i = 0; i < corners.length; i++) {
+      const a = corners[i];
+      const b = corners[(i + 1) % corners.length];
+      for (const point of ceiling ? [center,a,b] : [center,b,a]) {
+        vertices.push(point.x, 0, point.z);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    return new THREE.Mesh(geometry,ceiling ? interiorCeiling : interiorFloor);
+  }
+
+  function fitWallPanel(panel, width, height, base){
+    const {image} = panel.material.map;
+    const aspect = image.width / image.height;
+    const panelWidth = Math.min(width, height * aspect) * .94;
+    panel.scale.set(panelWidth, panelWidth / aspect, 1);
+    panel.position.y = base + height / 2;
+    panel.visible = height > 0;
+  }
   const levels=heights.map((height,index)=>{
     const unique=new Map();
     for(let i=0;i<position.count;i++)if(Math.abs(position.getY(i)-height)<1e-6){const p=new THREE.Vector3().fromBufferAttribute(position,i);unique.set(`${p.x.toFixed(7)},${p.z.toFixed(7)}`,p);}
@@ -18,32 +94,75 @@ export function createExploration({THREE, model, surface, texture, planeTextures
     const center=corners.reduce((a,p)=>a.add(p),new THREE.Vector3()).multiplyScalar(1/corners.length);
     corners.sort((a,b)=>Math.atan2(a.z-center.z,a.x-center.x)-Math.atan2(b.z-center.z,b.x-center.x));
     const wallHeight=index===0?.0105:Math.min(.0115,(heights[index-1]-height)*.92);
-    // Every level has architectural walls; only populated levels receive imagery.
+    const edgeLength = corners[0].distanceTo(corners[1]);
+    const roomWidth = Math.max(edgeLength * 2.2, .062);
+    const roomCorners = corners.map(corner => center.clone().lerp(corner, roomWidth / edgeLength));
+    const centerWorld = surface.localToWorld(center.clone());
+    const direction = new THREE.Vector3();
+    let frontEdge = 0;
+    let heading = 0;
+    let bestAlignment = -Infinity;
+    roomCorners.forEach((corner, edge) => {
+      direction.copy(corner).lerp(roomCorners[(edge + 1) % roomCorners.length], .5);
+      surface.localToWorld(direction).sub(centerWorld);
+      direction.y = 0;
+      direction.normalize();
+      if (-direction.z > bestAlignment) {
+        bestAlignment = -direction.z;
+        frontEdge = edge;
+        heading = Math.atan2(-direction.x, -direction.z);
+      }
+    });
+    const interiorHeight = THREE.MathUtils.clamp(roomWidth * .42, .026, .048);
+    const floor = roomCap(roomCorners, center, false);
+    const ceiling = roomCap(roomCorners, center, true);
+    rooms.add(floor, ceiling);
     const wallTexture=planeTextures.get(index);
-    for(let edge=0;edge<corners.length;edge++){
-      const a=corners[edge], b=corners[(edge+1)%corners.length];
+    for(let edge=0;edge<roomCorners.length;edge++){
+      const a=roomCorners[edge], b=roomCorners[(edge+1)%roomCorners.length];
       const vertices=[a.x,height,a.z,b.x,height,b.z,a.x,height+wallHeight,a.z,b.x,height,b.z,b.x,height+wallHeight,b.z,a.x,height+wallHeight,a.z];
       const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-      const u=edge/4,v=(edge+1)/4;
-      geometry.setAttribute('uv',new THREE.Float32BufferAttribute([u,0,v,0,u,1,v,0,v,1,u,1],2));
-      const material=new THREE.MeshBasicMaterial({map:wallTexture||null,color:wallTexture?0xffffff:0x8585ff,side:THREE.DoubleSide,transparent:true,opacity:wallTexture?.72:.045,depthWrite:false});
+      const material=new THREE.MeshBasicMaterial({color:0x8585ff,side:THREE.DoubleSide,transparent:true,opacity:.045,depthWrite:false});
       const wall=new THREE.Mesh(geometry,material);wall.renderOrder=4;rooms.add(wall);
-      const border=new THREE.LineSegments(new THREE.EdgesGeometry(geometry),new THREE.LineBasicMaterial({color:index===2?0xdeff00:0xa5b6ff,transparent:true,opacity:index===2?.85:.25,depthWrite:false}));
-      rooms.add(border);walls.push({wall,border,height,wallHeight,vertices,index});
+      const border=new THREE.LineSegments(new THREE.EdgesGeometry(geometry),new THREE.LineBasicMaterial({color:0x00ff00,transparent:true,opacity:.25,depthWrite:false}));
+      rooms.add(border);
+      const width = a.distanceTo(b);
+      const wallCenter = a.clone().lerp(b, .5);
+      wallCenter.add(new THREE.Vector3().subVectors(center, wallCenter).normalize().multiplyScalar(.00012));
+      const wallAngle = Math.atan2(a.z - b.z, b.x - a.x);
+      const barcode = new THREE.Mesh(barcodeGeometry, barcodeMaterials[index]);
+      barcode.position.copy(wallCenter);
+      barcode.rotation.y = wallAngle;
+      rooms.add(barcode);
+      const storyPanel = edge === frontEdge && layerStories[index] ? makeStoryPanel(layerStories[index]) : null;
+      if (storyPanel) {
+        storyPanel.position.copy(wallCenter);
+        storyPanel.position.lerp(center, .005);
+        storyPanel.rotation.y = wallAngle;
+        rooms.add(storyPanel);
+      }
+      let panel = null;
+      if (wallTexture) {
+        panel = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+          map: wallTexture, side: THREE.DoubleSide, transparent: true, opacity: .72, depthWrite: false,
+        }));
+        panel.position.copy(wallCenter);
+        panel.rotation.y = wallAngle;
+        panel.renderOrder = 5;
+        fitWallPanel(panel, width, wallHeight, height);
+        rooms.add(panel);
+      }
+      walls.push({wall,border,panel,barcode,storyPanel,width,height,wallHeight,interiorHeight,material,index});
     }
-    const labelCanvas=document.createElement('canvas');labelCanvas.width=256;labelCanvas.height=128;
-    const c=labelCanvas.getContext('2d');c.fillStyle=index===2?'#deff00':'#f3f1dd';c.font='bold 62px monospace';c.fillText(String(index+1).padStart(2,'0'),10,73);c.font='15px monospace';c.fillText(index===2?'SPATIAL RELATEDNESS':index===0?'SUBMARINE CABLES':'EMPTY / STRATUM',10,105);
-    const label=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(labelCanvas),depthTest:false,transparent:true}));
-    label.position.copy(corners[0]).add(new THREE.Vector3(-.003,.002,0));label.scale.set(.009,.0045,1);rooms.add(label);
     const button=document.createElement('button');button.type='button';
     const number=document.createElement('span');number.textContent=String(index+1).padStart(2,'0');
     const name=document.createElement('span');name.textContent=index===0?'Submarine cables':index===2?'IPv4 geographies':'Empty level';
     const state=document.createElement('small');state.textContent=planeTextures.has(index)?'● CONTENT':'○ EMPTY';
     button.append(number,name,state);button.setAttribute('aria-label',`Select level ${index+1}: ${name.textContent}`);button.setAttribute('aria-current',String(index===chosen));
     button.addEventListener('click',()=>selectLevel(index));levelsUI.append(button);
-    return {height,center,corners,wallHeight,button};
+    return {height,center,corners,heading,roomWidth,interiorHeight,floor,ceiling,button};
   });
-  const selectionOutline=new THREE.LineLoop(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xdeff00,depthTest:false,transparent:true,opacity:1}));
+  const selectionOutline=new THREE.LineLoop(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x00ff00,depthTest:false,transparent:true,opacity:1}));
   selectionOutline.name='Selected plane outline';selectionOutline.renderOrder=20;rooms.add(selectionOutline);
   const eye=new THREE.PerspectiveCamera(76,1,.001,40);eye.rotation.order='YXZ';
   const worldCenter=index=>surface.localToWorld(levels[index].center.clone());
@@ -67,19 +186,57 @@ export function createExploration({THREE, model, surface, texture, planeTextures
       object.material.transparent=true;object.material.depthWrite=false;
       object.material.opacity=active?1:(inside?.10:.20);
     });
-    walls.forEach(({wall,index,border})=>{
-      const active=index===chosen;
-      wall.material.opacity=wall.material.map?(active?(inside?.92:.80):.09):(active?.09:.025);
-      border.material.opacity=active?.85:.16;
-    });
+    updateRoomLayout();
     surface.material.visible=!inside;
     selectionOutline.visible=!inside;
-    mode.textContent=inside?`INSIDE / PLANE ${String(chosen+1).padStart(2,'0')}`:`OUTSIDE / PLANE ${String(chosen+1).padStart(2,'0')} IN VIEW`;
   }
+  function updateRoomLayout(){
+    levels.forEach(({height,interiorHeight,floor,ceiling}, index) => {
+      floor.visible = ceiling.visible = inside && index === chosen && wallFactor > 0;
+      floor.position.y = height - interiorHeight * wallFactor / 2;
+      ceiling.position.y = height + interiorHeight * wallFactor / 2;
+    });
+    for (const {wall,border,panel,barcode,storyPanel,width,height,wallHeight,interiorHeight,material,index} of walls) {
+      const active = index === chosen;
+      const enclosed = inside && active;
+      const heightNow = (enclosed ? interiorHeight : wallHeight) * wallFactor;
+      const base = enclosed ? height - heightNow / 2 : height;
+      const shown = (!inside || active) && heightNow > 0;
+      wall.visible = border.visible = shown;
+      wall.material = enclosed ? interiorWall : material;
+      material.opacity = active ? .09 : .025;
+      border.material.opacity = active ? 1 : .28;
+      const attr = wall.geometry.getAttribute('position');
+      const top = [false,false,true,false,true,true];
+      for (let vertex = 0; vertex < attr.count; vertex++) {
+        attr.setY(vertex, base + (top[vertex] ? heightNow : 0));
+      }
+      attr.needsUpdate = true;
+      wall.geometry.computeBoundingSphere();
+      border.geometry.dispose();
+      border.geometry = new THREE.EdgesGeometry(wall.geometry);
+      barcode.position.y = base + heightNow / 2;
+      barcode.scale.set(width, heightNow, 1);
+      barcode.visible = enclosed && shown;
+      if (storyPanel) {
+        const storyWidth = Math.min(width * .78, heightNow * .78 * 1200 / 380);
+        storyPanel.position.y = barcode.position.y;
+        storyPanel.scale.set(storyWidth, storyWidth * 380 / 1200, 1);
+        storyPanel.visible = barcode.visible;
+      }
+      if (panel) {
+        fitWallPanel(panel, width, heightNow, base);
+        panel.visible = shown && !inside;
+        panel.material.opacity = active ? (inside ? 1 : .80) : .09;
+      }
+    }
+  }
+
   function refreshLevel(){
+    onLevel?.(chosen);
     levels.forEach((level,i)=>level.button.setAttribute('aria-current',String(i===chosen)));
-    document.querySelector('#selected-level').value=`${String(chosen+1).padStart(2,'0')} / 09`;
-    document.querySelector('#level-menu-help').textContent=inside?'Choose a level to move between its walls.':'Select to highlight. ENTER to go inside.';
+    document.querySelector('#selected-level').value=`${String(chosen+1).padStart(2,'0')} / ${String(levels.length).padStart(2,'0')}`;
+    document.querySelector('#level-menu-help').textContent=inside?'Choose a level to move between its walls.':'Select to highlight. INHABIT to go inside.';
     selectionOutline.geometry.dispose();
     selectionOutline.geometry=new THREE.BufferGeometry().setFromPoints(levels[chosen].corners.map(p=>p.clone().add(new THREE.Vector3(0,.00005,0))));
     refreshContentVisibility();
@@ -91,28 +248,36 @@ export function createExploration({THREE, model, surface, texture, planeTextures
     if(!direction.lengthSq())direction.set(3.2,2.1,3.2).normalize();
     transition={target,position:target.clone().add(direction.multiplyScalar(5.2))};
     if(reduce){orbitCamera.position.copy(transition.position);controls.target.copy(transition.target);controls.update(0);transition=null;}
-    refreshLevel();help.textContent='LEVEL HIGHLIGHTED · ENTER TO GO INSIDE · DRAG TO ORBIT';
+    refreshLevel();
   }
   document.querySelector('#level-prev').addEventListener('click',()=>selectLevel(Math.max(0,chosen-1)));
   document.querySelector('#level-next').addEventListener('click',()=>selectLevel(Math.min(levels.length-1,chosen+1)));
   document.querySelector('#level-overview').addEventListener('click',()=>document.querySelector('#reset-view').click());
-  function enterLevel(index){
+  function enterLevel(index, focus = true, animateEntry = false){
     transition=null;chosen=index;inside=true;keys.clear();drag=null;controls.enabled=false;controls.autoRotate=false;
-    document.body.classList.add('inside');pad.hidden=false;
-    eye.position.copy(worldCenter(index));eye.position.y+=levels[index].wallHeight*model.scale.y*.45;
-    yaw=.15;pitch=0;face();onCamera(eye);setOriginalMaterials(true);
-
-    enter.innerHTML='<span>BACK TO THE</span><strong>OUTSIDE ↗</strong>';enter.setAttribute('aria-pressed','true');
-    mode.textContent='INHABITING THE NETWORK';help.textContent='DRAG: LOOK · WASD / ARROWS: WALK · Q/E OR SCROLL: HEIGHT · ESC: OUTSIDE';
-    refreshLevel();resize();canvasFocus();
+    document.body.classList.add('inside');
+    enter.hidden = true;
+    eye.position.copy(worldCenter(index));
+    entry = animateEntry && !reduce ? {height: eye.position.y, elapsed: 0} : null;
+    yaw = levels[index].heading;
+    pitch = entry ? -1.05 : 0;
+    eye.zoom = entry ? .68 : 1;
+    if (entry) eye.position.y += .65;
+    face();
+    onCamera(eye);
+    setOriginalMaterials(true);
+    refreshLevel();resize();if(focus)canvasFocus();
   }
   function canvasFocus(){document.querySelector('#field').focus({preventScroll:true});}
   function exit(){
     transition=null;inside=false;keys.clear();drag=null;controls.enabled=true;controls.autoRotate=shouldOrbit;
-    document.body.classList.remove('inside');pad.hidden=true;onCamera(orbitCamera);setOriginalMaterials(false);
+    entry = null;
+    document.body.classList.remove('inside');
+    enter.hidden = false;
+    onCamera(orbitCamera);
+    setOriginalMaterials(false);
 
-    enter.innerHTML='<span>DON’T JUST<br>LOOK AT IT.</span><strong>ENTER ↘</strong>';enter.setAttribute('aria-pressed','false');
-    refreshLevel();help.textContent='DRAG TO ORBIT · SCROLL TO APPROACH · SELECT A LEVEL TO HIGHLIGHT';
+    refreshLevel();
   }
   function resize(){const field=document.querySelector('#field');eye.aspect=field.clientWidth/Math.max(1,field.clientHeight);eye.updateProjectionMatrix();}
   function move(forward,side,vertical,dt){
@@ -136,40 +301,45 @@ export function createExploration({THREE, model, surface, texture, planeTextures
   });
   window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
   window.addEventListener('blur',()=>{keys.clear();stop();});document.addEventListener('visibilitychange',()=>{keys.clear();stop();});
-  const padKeys={forward:'w',back:'s',left:'a',right:'d',up:'e',down:'q'};
-  pad.querySelectorAll('button').forEach(button=>{
-    const key=padKeys[button.dataset.move];button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);keys.add(key);});
-    for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,()=>keys.delete(key));
-    button.addEventListener('click',e=>{if(e.detail===0)move(key==='w'?1:key==='s'?-1:0,key==='d'?1:key==='a'?-1:0,key==='e'?1:key==='q'?-1:0,.2);});
-  });
-  enter.disabled=false;enter.addEventListener('click',()=>inside?exit():enterLevel(chosen));
+  enter.disabled=false;enter.addEventListener('click',()=>enterLevel(chosen));
   controls.autoRotate=shouldOrbit;rotation.setAttribute('aria-pressed',String(shouldOrbit));
   rotation.addEventListener('click',()=>{shouldOrbit=!shouldOrbit;controls.autoRotate=!inside&&shouldOrbit;rotation.setAttribute('aria-pressed',String(shouldOrbit));rotation.textContent=shouldOrbit?'Orbit ↻':'Orbit paused';});
   stretch.addEventListener('input',()=>{
     wallFactor=Number(stretch.value)/100;document.querySelector('#wall-value').value=stretch.value+'%';
-    for(const {wall,border,height,wallHeight,vertices} of walls){
-      const attr=wall.geometry.getAttribute('position');
-      for(let i=0;i<attr.count;i++)attr.setY(i,height+(vertices[i*3+1]>height?wallHeight*wallFactor:0));
-      attr.needsUpdate=true;wall.geometry.computeBoundingSphere();border.geometry.dispose();border.geometry=new THREE.EdgesGeometry(wall.geometry);
-    }
+    updateRoomLayout();
   });
   const evidence=document.querySelector('#evidence'), info=document.querySelector('#data-info');
   function showEvidence(show){evidence.hidden=!show;info.setAttribute('aria-expanded',String(show));keys.clear();if(show)document.querySelector('#close-evidence').focus();else info.focus();}
   info.addEventListener('click',()=>showEvidence(evidence.hidden));document.querySelector('#close-evidence').addEventListener('click',()=>showEvidence(false));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!evidence.hidden)showEvidence(false);});
   setOriginalMaterials(false);refreshLevel();
-  let readout=0;
-  return {exit,resize,update(dt){
+  return {exit,resize,visit(index, focus, animateEntry){
+    if (levels[index] && (!inside || chosen !== index)) enterLevel(index, focus, animateEntry);
+  },update(dt, elapsed = dt){
     if(!inside&&transition){
       const factor=1-Math.exp(-dt*8);
       orbitCamera.position.lerp(transition.position,factor);controls.target.lerp(transition.target,factor);controls.update(0);
       if(orbitCamera.position.distanceTo(transition.position)<.001&&controls.target.distanceTo(transition.target)<.001)transition=null;
     }
-    if(inside&&evidence.hidden){
+    if (entry) {
+      entry.elapsed += elapsed;
+      const progress = THREE.MathUtils.smoothstep(entry.elapsed, 0, entryDuration);
+      eye.position.y = entry.height + .65 * (1 - progress);
+      eye.zoom = THREE.MathUtils.lerp(.68, 1, progress);
+      pitch = THREE.MathUtils.lerp(-1.05, -.10, progress);
+      face();
+      eye.updateProjectionMatrix();
+      if (progress === 1) entry = null;
+    } else if(inside&&evidence.hidden){
       move(Number(keys.has('w')||keys.has('arrowup'))-Number(keys.has('s')||keys.has('arrowdown')),Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),Number(keys.has('e'))-Number(keys.has('q')),dt);
       let nearest=0;for(let i=1;i<levels.length;i++)if(Math.abs(worldCenter(i).y-eye.position.y)<Math.abs(worldCenter(nearest).y-eye.position.y))nearest=i;
-      if(chosen!==nearest){chosen=nearest;refreshLevel();}
+      if(chosen!==nearest){
+        chosen=nearest;
+        const center = worldCenter(chosen);
+        eye.position.x = center.x;
+        eye.position.z = center.z;
+        refreshLevel();
+      }
     }
-    readout+=dt;if(readout>.1){readout=0;const p=inside?eye.position:orbitCamera.position;coordinates.value=`X ${p.x.toFixed(2)} / Y ${p.y.toFixed(2)} / Z ${p.z.toFixed(2)}`;}
   }};
 }

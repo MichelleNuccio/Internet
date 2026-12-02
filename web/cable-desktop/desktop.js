@@ -23,7 +23,7 @@ document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',(
 $('arrange-windows').addEventListener('click',arrange);
 $('globe-focus').addEventListener('click',()=>{const expanded=root.classList.toggle('globe-expanded');$('globe-focus').setAttribute('aria-pressed',String(expanded));$('globe-focus').textContent=expanded?'Return to desktop ↙':'Explore globe ↗';globe?.resize();});
 $('about-data').addEventListener('click',()=>$('source-note').showModal());
-function leave(){if(window.parent!==window)window.parent.postMessage({type:'plane01-close'},location.origin);else location.href=new URL('../pages/cube-index.html',import.meta.url).href;}
+function leave(){if(window.parent!==window)window.parent.postMessage({type:'plane01-close'},location.origin);else location.href=new URL('../pages/index.html',import.meta.url).href;}
 $('leave-desktop').addEventListener('click',leave);
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('source-note').open){if(root.classList.contains('globe-expanded'))$('globe-focus').click();else leave();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'&&activeCell&&document.activeElement===activeCell){e.preventDefault();navigator.clipboard?.writeText(activeCell.textContent).catch(()=>{});}});
 
