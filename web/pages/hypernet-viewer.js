@@ -364,7 +364,10 @@ async function startViewer() {
       color, transparent: true, opacity, depthWrite: false,
     }));
   }
-  const orderedTerms = floors.flatMap(floor => labels.filter(label => label.floor === floor));
+  const alphabeticalOrder = new Intl.Collator('en', {sensitivity: 'base'});
+  const orderedTerms = floors
+    .flatMap(floor => labels.filter(label => label.floor === floor))
+    .sort((a, b) => alphabeticalOrder.compare(a.element.textContent, b.element.textContent));
   const termKey = (floor, keyword) => `${floor}:${keyword.trim().toLowerCase()}`;
   const termsByKey = new Map(orderedTerms.map(term => [
     termKey(floors.indexOf(term.floor) + 1, term.element.textContent), term,

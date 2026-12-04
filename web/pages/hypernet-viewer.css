@@ -593,10 +593,10 @@ button.barcode-question:hover:enabled { color:#fff; background:#242424; }
   fill:none;
   stroke:#00ff00;
   stroke-opacity:.2;
-  stroke-width:1;
+  stroke-width:.5;
 }
 #viewer[data-view="section"]:not(.is-forming) .cut-connections { display:block; }
-.cut-connections .selected-connections { stroke-opacity:1; stroke-width:2; }
+.cut-connections .selected-connections { stroke-opacity:1; stroke-width:.85; }
 #viewer[data-view="section"]:not(.is-forming) .plane-keywords span {
   pointer-events:auto;
   cursor:pointer;
