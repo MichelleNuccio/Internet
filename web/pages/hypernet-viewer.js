@@ -620,10 +620,15 @@ async function startViewer() {
   // BoxGeometry assigns index 2 to +Y (top) and index 4 to +Z (front).
   const edgeGap = 40;
   cubeMaterials[2].map = makeCoverTexture('#00ff00', context => {
-    const title = 'HYPERNET.';
+    const subtitle = 'The fragile Internet.';
+    context.font = '600 76px Arial, sans-serif';
+    const subtitleMetrics = context.measureText(subtitle);
+    const subtitleBaseline = context.canvas.height - edgeGap - subtitleMetrics.actualBoundingBoxDescent;
+    context.fillText(subtitle, 44, subtitleBaseline, 936);
+    const title = 'CONNECT:';
     context.font = '900 184px Arial, sans-serif';
     const descent = context.measureText(title).actualBoundingBoxDescent;
-    context.fillText(title, 44, context.canvas.height - edgeGap - descent, 936);
+    context.fillText(title, 44, subtitleBaseline - subtitleMetrics.actualBoundingBoxAscent - 24 - descent, 936);
   });
   cubeMaterials[4].map = makeCoverTexture('#00d800', context => {
     const subtitle = 'Maps of the Internet Across Scales of Control.';
