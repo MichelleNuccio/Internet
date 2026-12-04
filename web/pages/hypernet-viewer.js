@@ -1041,6 +1041,9 @@ async function startViewer() {
     if (!exploring) exploration?.exit();
     controls.enabled = exploring;
     siteOrbit.enabled = system || (questioning && !overheadTravel);
+    // Keep the question banners upright and readable when dragging toward a pole.
+    siteOrbit.minPolarAngle = questioning ? THREE.MathUtils.degToRad(25) : 0;
+    siteOrbit.maxPolarAngle = questioning ? THREE.MathUtils.degToRad(85) : Math.PI;
     pendingRoom = room;
     roomEntryFromQuestioning = exploring && previous === 'vortex';
     if (exploring) exploration?.visit(pendingRoom, false, roomEntryFromQuestioning);
@@ -1102,14 +1105,19 @@ async function startViewer() {
     }
     if (!concept && !questioning) sectionContent.rotation.y = -sectionAngle;
     isometricCamera.position.setFromSphericalCoords(distance, polar, angle);
-    isometricCamera.up.set(
-      -Math.cos(polar) * Math.sin(angle),
-      Math.sin(polar),
-      -Math.cos(polar) * Math.cos(angle),
-    );
+    if (questioning) {
+      isometricCamera.up.set(0, 1, 0);
+    } else {
+      isometricCamera.up.set(
+        -Math.cos(polar) * Math.sin(angle),
+        Math.sin(polar),
+        -Math.cos(polar) * Math.cos(angle),
+      );
+    }
     isometricCamera.lookAt(0, 0, 0);
     isometricCamera.zoom = zoom;
     isometricCamera.updateProjectionMatrix();
+    if (questioning && siteOrbit.enabled) siteOrbit.update(0);
     render();
   }
 
