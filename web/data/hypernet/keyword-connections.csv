@@ -1,0 +1,287 @@
+Floor A,Layer A,Keyword A,Relationship,Floor B,Layer B,Keyword B
+1,Ownership,Submarine cables,related to,1,Ownership,Cable Consortia
+1,Ownership,Submarine cables,related to,1,Ownership,Landing Point
+1,Ownership,Satellites,related to,1,Ownership,Ground stations
+1,Ownership,Big Tech,related to,1,Ownership,Hyperscalers
+1,Ownership,Privatization,related to,1,Ownership,Big Tech
+1,Ownership,Binary code,related to,1,Ownership,Internet backbone
+1,Ownership,Internet backbone,related to,1,Ownership,Network operators
+1,Ownership,Corporate control,related to,1,Ownership,Power concentration
+1,Ownership,Oligopoly,related to,1,Ownership,Platform monopolies
+1,Ownership,Gatekeeping,related to,1,Ownership,Network operators
+1,Ownership,Gatekeeping,related to,1,Ownership,Big Tech
+1,Ownership,Gatekeeping,related to,1,Ownership,Platform monopolies
+2,Accessibility,Connectivity,related to,1,Ownership,Physical infrastructure
+2,Accessibility,Connectivity,related to,1,Ownership,Internet backbone
+2,Accessibility,Internet availability,related to,1,Ownership,Network operators
+2,Accessibility,State filtering,related to,1,Ownership,Gatekeeping
+2,Accessibility,State filtering,related to,2,Accessibility,Censorship
+2,Accessibility,Protocols,related to,2,Accessibility,Connectivity
+2,Accessibility,Protocols,related to,2,Accessibility,IP allocation
+2,Accessibility,IP allocation,related to,1,Ownership,Datacenter
+2,Accessibility,IP allocation,related to,1,Ownership,Internet backbone
+2,Accessibility,IP allocation,related to,2,Accessibility,Geographic distribution
+2,Accessibility,IP allocation,related to,2,Accessibility,Regional inequality
+2,Accessibility,Geographic distribution,related to,1,Ownership,Landing Point
+2,Accessibility,Geographic distribution,related to,1,Ownership,Ground stations
+2,Accessibility,Bandwidth,related to,1,Ownership,Internet backbone
+2,Accessibility,Bandwidth,related to,1,Ownership,Submarine cables
+2,Accessibility,Bandwidth,related to,2,Accessibility,Connectivity
+2,Accessibility,Network coverage,related to,1,Ownership,Satellites
+2,Accessibility,Network coverage,related to,2,Accessibility,Geographic distribution
+2,Accessibility,Network coverage,related to,2,Accessibility,Internet availability
+2,Accessibility,Affordability,related to,2,Accessibility,Connectivity
+2,Accessibility,Affordability,related to,2,Accessibility,Regional inequality
+2,Accessibility,Geoblocking,related to,2,Accessibility,Digital borders
+2,Accessibility,Internet shutdowns,related to,1,Ownership,Network operators
+2,Accessibility,Internet shutdowns,related to,2,Accessibility,Internet availability
+2,Accessibility,Internet shutdowns,related to,2,Accessibility,State filtering
+2,Accessibility,Digital borders,related to,2,Accessibility,Internet fragmentation
+3,Geopolitics,Hybrid warfare,related to,3,Geopolitics,Digital conflict
+3,Geopolitics,Hybrid warfare,related to,3,Geopolitics,Cyber operations
+3,Geopolitics,Digital conflict,related to,3,Geopolitics,Geopolitical power
+3,Geopolitics,Cyber operations,related to,3,Geopolitics,Cyberattacks
+3,Geopolitics,Cyberattacks,related to,3,Geopolitics,Critical infrastructure
+3,Geopolitics,Cyberattacks,related to,3,Geopolitics,Infrastructure disruption
+3,Geopolitics,Critical infrastructure,related to,3,Geopolitics,Cyber-physical systems
+3,Geopolitics,Cyber-physical systems,related to,3,Geopolitics,Operational technology
+3,Geopolitics,Critical infrastructure,related to,3,Geopolitics,Critical services
+3,Geopolitics,Infrastructure disruption,related to,3,Geopolitics,System failure
+3,Geopolitics,System failure,related to,3,Geopolitics,Service outages
+3,Geopolitics,Service outages,related to,3,Geopolitics,Communication disruption
+3,Geopolitics,System failure,related to,3,Geopolitics,Cascading effects
+3,Geopolitics,Cascading effects,related to,3,Geopolitics,Physical consequences
+3,Geopolitics,Network dependency,related to,3,Geopolitics,Systemic interdependence
+3,Geopolitics,Network dependency,related to,3,Geopolitics,Strategic vulnerability
+3,Geopolitics,Systemic interdependence,related to,3,Geopolitics,Cascading effects
+3,Geopolitics,Resilience,related to,3,Geopolitics,Strategic vulnerability
+3,Geopolitics,Resilience,related to,3,Geopolitics,Cascading effects
+2,Accessibility,Connectivity,related to,3,Geopolitics,Network dependency
+2,Accessibility,Connectivity,related to,3,Geopolitics,Systemic interdependence
+2,Accessibility,Internet availability,related to,3,Geopolitics,Service outages
+2,Accessibility,Internet availability,related to,3,Geopolitics,System failure
+2,Accessibility,State filtering,related to,3,Geopolitics,Geopolitical power
+2,Accessibility,State filtering,related to,3,Geopolitics,Digital conflict
+2,Accessibility,Protocols,related to,3,Geopolitics,Cyber operations
+2,Accessibility,Protocols,related to,3,Geopolitics,Cyber-physical systems
+2,Accessibility,Regional inequality,related to,3,Geopolitics,Critical infrastructure
+2,Accessibility,Regional inequality,related to,3,Geopolitics,Geopolitical power
+2,Accessibility,Geographic distribution,related to,3,Geopolitics,Critical infrastructure
+2,Accessibility,Geographic distribution,related to,3,Geopolitics,Physical consequences
+2,Accessibility,Bandwidth,related to,3,Geopolitics,Communication disruption
+2,Accessibility,Bandwidth,related to,3,Geopolitics,Service outages
+2,Accessibility,Network coverage,related to,3,Geopolitics,Critical infrastructure
+2,Accessibility,Network coverage,related to,3,Geopolitics,Network dependency
+2,Accessibility,Geoblocking,related to,3,Geopolitics,Geopolitical power
+2,Accessibility,Geoblocking,related to,3,Geopolitics,Digital conflict
+2,Accessibility,Internet shutdowns,related to,3,Geopolitics,Service outages
+2,Accessibility,Internet shutdowns,related to,3,Geopolitics,Communication disruption
+2,Accessibility,Internet shutdowns,related to,3,Geopolitics,Infrastructure disruption
+2,Accessibility,Internet shutdowns,related to,3,Geopolitics,Geopolitical power
+2,Accessibility,Digital borders,related to,3,Geopolitics,Geopolitical power
+2,Accessibility,Digital borders,related to,3,Geopolitics,Digital conflict
+2,Accessibility,Internet fragmentation,related to,3,Geopolitics,Digital conflict
+2,Accessibility,Censorship,related to,3,Geopolitics,Geopolitical power
+2,Accessibility,Censorship,related to,3,Geopolitics,Digital conflict
+1,Ownership,Physical infrastructure,related to,3,Geopolitics,Critical infrastructure
+1,Ownership,Submarine cables,related to,3,Geopolitics,Critical infrastructure
+1,Ownership,Submarine cables,related to,3,Geopolitics,Network dependency
+1,Ownership,Submarine cables,related to,3,Geopolitics,Infrastructure disruption
+1,Ownership,Submarine cables,related to,3,Geopolitics,Service outages
+1,Ownership,Submarine cables,related to,3,Geopolitics,Strategic vulnerability
+1,Ownership,Submarine cables,related to,3,Geopolitics,Resilience
+1,Ownership,Landing Point,related to,3,Geopolitics,Strategic vulnerability
+1,Ownership,Landing Point,related to,3,Geopolitics,Service outages
+1,Ownership,Satellites,related to,3,Geopolitics,Cyber operations
+1,Ownership,Satellites,related to,3,Geopolitics,Communication disruption
+1,Ownership,Internet backbone,related to,3,Geopolitics,Network dependency
+1,Ownership,Internet backbone,related to,3,Geopolitics,Communication disruption
+1,Ownership,Network operators,related to,3,Geopolitics,Service outages
+1,Ownership,Datacenter,related to,3,Geopolitics,Network dependency
+1,Ownership,Datacenter,related to,3,Geopolitics,Systemic interdependence
+1,Ownership,Hyperscalers,related to,3,Geopolitics,Network dependency
+1,Ownership,Hyperscalers,related to,3,Geopolitics,Service outages
+1,Ownership,Big Tech,related to,3,Geopolitics,Geopolitical power
+1,Ownership,Communication sovereignty,related to,3,Geopolitics,Geopolitical power
+1,Ownership,Power concentration,related to,3,Geopolitics,Strategic vulnerability
+4,Extraction,Public sphere,related to,4,Extraction,Democratic participation
+4,Extraction,Public sphere,related to,4,Extraction,Platform-mediated participation
+4,Extraction,Democratic participation,related to,4,Extraction,Platform-mediated participation
+4,Extraction,Platform-mediated participation,related to,4,Extraction,Cost of participation
+4,Extraction,Platform-mediated participation,related to,4,Extraction,Self-disclosure
+4,Extraction,Cost of participation,related to,4,Extraction,Personal data
+4,Extraction,Cost of participation,related to,4,Extraction,Data economy
+4,Extraction,Self-disclosure,related to,4,Extraction,Personal data
+4,Extraction,Self-disclosure,related to,4,Extraction,Consent
+4,Extraction,Self-disclosure,related to,4,Extraction,Privacy
+4,Extraction,Personal data,related to,4,Extraction,Digital identity
+4,Extraction,Personal data,related to,4,Extraction,Datafication
+4,Extraction,Digital identity,related to,4,Extraction,Datafication
+4,Extraction,Datafication,related to,4,Extraction,Behavioral data
+4,Extraction,Behavioral data,related to,4,Extraction,Surveillance
+4,Extraction,Surveillance,related to,4,Extraction,Data extraction
+4,Extraction,Data extraction,related to,4,Extraction,Data commodification
+4,Extraction,Data extraction,related to,4,Extraction,Data economy
+4,Extraction,Data commodification,related to,4,Extraction,Data economy
+4,Extraction,Consent,related to,4,Extraction,Data extraction
+4,Extraction,Consent,related to,4,Extraction,Privacy
+4,Extraction,Privacy,related to,4,Extraction,Surveillance
+4,Extraction,Public sphere,related to,3,Geopolitics,Communication disruption
+4,Extraction,Democratic participation,related to,3,Geopolitics,Communication disruption
+4,Extraction,Platform-mediated participation,related to,3,Geopolitics,Network dependency
+4,Extraction,Platform-mediated participation,related to,3,Geopolitics,Service outages
+4,Extraction,Self-disclosure,related to,4,Extraction,Surveillance
+4,Extraction,Digital identity,related to,3,Geopolitics,Cyberattacks
+4,Extraction,Personal data,related to,3,Geopolitics,Cyberattacks
+4,Extraction,Personal data,related to,3,Geopolitics,Cyber operations
+4,Extraction,Privacy,related to,3,Geopolitics,Cyberattacks
+2,Accessibility,Connectivity,related to,4,Extraction,Public sphere
+2,Accessibility,Internet availability,related to,4,Extraction,Platform-mediated participation
+2,Accessibility,State filtering,related to,4,Extraction,Democratic participation
+2,Accessibility,State filtering,related to,4,Extraction,Surveillance
+2,Accessibility,Regional inequality,related to,4,Extraction,Democratic participation
+2,Accessibility,Geographic distribution,related to,4,Extraction,Platform-mediated participation
+2,Accessibility,Bandwidth,related to,4,Extraction,Platform-mediated participation
+2,Accessibility,Network coverage,related to,4,Extraction,Public sphere
+2,Accessibility,Affordability,related to,4,Extraction,Cost of participation
+2,Accessibility,Geoblocking,related to,4,Extraction,Platform-mediated participation
+2,Accessibility,Internet shutdowns,related to,4,Extraction,Public sphere
+2,Accessibility,Internet shutdowns,related to,4,Extraction,Democratic participation
+2,Accessibility,Digital borders,related to,4,Extraction,Platform-mediated participation
+2,Accessibility,Internet fragmentation,related to,4,Extraction,Public sphere
+2,Accessibility,Censorship,related to,4,Extraction,Democratic participation
+4,Extraction,Public sphere,related to,1,Ownership,Physical infrastructure
+4,Extraction,Public sphere,related to,1,Ownership,Internet backbone
+4,Extraction,Platform-mediated participation,related to,1,Ownership,Big Tech
+4,Extraction,Platform-mediated participation,related to,1,Ownership,Platform monopolies
+4,Extraction,Platform-mediated participation,related to,1,Ownership,Gatekeeping
+4,Extraction,Self-disclosure,related to,1,Ownership,Big Tech
+4,Extraction,Digital identity,related to,1,Ownership,Corporate control
+4,Extraction,Personal data,related to,1,Ownership,Datacenter
+4,Extraction,Personal data,related to,1,Ownership,Hyperscalers
+4,Extraction,Behavioral data,related to,1,Ownership,Big Tech
+4,Extraction,Data extraction,related to,1,Ownership,Big Tech
+4,Extraction,Data extraction,related to,1,Ownership,Corporate control
+4,Extraction,Data economy,related to,1,Ownership,Hyperscalers
+4,Extraction,Consent,related to,1,Ownership,Gatekeeping
+4,Extraction,Surveillance,related to,1,Ownership,Corporate control
+4,Extraction,Privacy,related to,1,Ownership,Corporate control
+5,Epistemology,Internet Archive,related to,1,Ownership,Datacenter
+5,Epistemology,Web archives,related to,1,Ownership,Datacenter
+5,Epistemology,Digital preservation,related to,1,Ownership,Datacenter
+5,Epistemology,Digital preservation,related to,3,Geopolitics,Resilience
+5,Epistemology,Archival bias,related to,1,Ownership,Gatekeeping
+5,Epistemology,Language distribution,related to,2,Accessibility,Regional inequality
+5,Epistemology,Language distribution,related to,2,Accessibility,Geographic distribution
+5,Epistemology,Web content,related to,4,Extraction,Data economy
+5,Epistemology,Web content,related to,4,Extraction,Platform-mediated participation
+5,Epistemology,Cultural representation,related to,4,Extraction,Public sphere
+5,Epistemology,Cultural representation,related to,4,Extraction,Democratic participation
+5,Epistemology,Knowledge visibility,related to,2,Accessibility,State filtering
+5,Epistemology,Knowledge visibility,related to,2,Accessibility,Censorship
+5,Epistemology,Knowledge visibility,related to,1,Ownership,Gatekeeping
+5,Epistemology,Discoverability,related to,2,Accessibility,Internet availability
+5,Epistemology,Discoverability,related to,2,Accessibility,Geoblocking
+5,Epistemology,Discoverability,related to,1,Ownership,Platform monopolies
+5,Epistemology,Digital canon,related to,1,Ownership,Corporate control
+5,Epistemology,Digital canon,related to,1,Ownership,Power concentration
+6,Authenticity,Human - bot interaction,related to,6,Authenticity,AI agents
+6,Authenticity,Human - bot interaction,related to,6,Authenticity,Synthetic interaction
+6,Authenticity,Human - bot interaction,related to,6,Authenticity,Frictionless answers
+6,Authenticity,AI agents,related to,6,Authenticity,Synthetic interaction
+6,Authenticity,Algorithmic reflection,related to,6,Authenticity,Personalization
+6,Authenticity,Algorithmic reflection,related to,6,Authenticity,Self - image
+6,Authenticity,Algorithmic reflection,related to,6,Authenticity,Feedback loops
+6,Authenticity,Personalization,related to,6,Authenticity,Recommendation systems
+6,Authenticity,Personalization,related to,6,Authenticity,Consumer profiling
+6,Authenticity,Recommendation systems,related to,6,Authenticity,Algorithmic curation
+6,Authenticity,Recommendation systems,related to,6,Authenticity,Engagement optimization
+6,Authenticity,Algorithmic curation,related to,6,Authenticity,Engagement optimization
+6,Authenticity,Engagement optimization,related to,6,Authenticity,Attention economy
+6,Authenticity,Attention economy,related to,6,Authenticity,Advertising machine
+6,Authenticity,Advertising machine,related to,6,Authenticity,Consumer profiling
+6,Authenticity,Consumer profiling,related to,6,Authenticity,Feedback loops
+6,Authenticity,Feedback loops,related to,6,Authenticity,Recommendation systems
+6,Authenticity,Narcissism,related to,6,Authenticity,Self - image
+6,Authenticity,Frictionless answers,related to,6,Authenticity,Reduced tolerance for uncertainty
+6,Authenticity,Reduced tolerance for uncertainty,related to,6,Authenticity,Accelerated time
+6,Authenticity,Human - bot interaction,related to,4,Extraction,Platform-mediated participation
+6,Authenticity,Human - bot interaction,related to,4,Extraction,Public sphere
+6,Authenticity,AI agents,related to,1,Ownership,Datacenter
+6,Authenticity,AI agents,related to,1,Ownership,Hyperscalers
+6,Authenticity,AI agents,related to,4,Extraction,Platform-mediated participation
+6,Authenticity,Algorithmic reflection,related to,4,Extraction,Behavioral data
+6,Authenticity,Algorithmic reflection,related to,4,Extraction,Digital identity
+6,Authenticity,Personalization,related to,4,Extraction,Behavioral data
+6,Authenticity,Recommendation systems,related to,4,Extraction,Behavioral data
+6,Authenticity,Recommendation systems,related to,6,Authenticity,Consumer profiling
+6,Authenticity,Recommendation systems,related to,1,Ownership,Gatekeeping
+6,Authenticity,Recommendation systems,related to,5,Epistemology,Discoverability
+6,Authenticity,Algorithmic curation,related to,5,Epistemology,Web content
+6,Authenticity,Algorithmic curation,related to,5,Epistemology,Discoverability
+6,Authenticity,Algorithmic curation,related to,5,Epistemology,Knowledge visibility
+6,Authenticity,Algorithmic curation,related to,1,Ownership,Corporate control
+6,Authenticity,Engagement optimization,related to,4,Extraction,Data extraction
+6,Authenticity,Engagement optimization,related to,4,Extraction,Data economy
+6,Authenticity,Advertising machine,related to,4,Extraction,Data commodification
+6,Authenticity,Advertising machine,related to,4,Extraction,Data economy
+6,Authenticity,Advertising machine,related to,1,Ownership,Big Tech
+6,Authenticity,Advertising machine,related to,1,Ownership,Platform monopolies
+6,Authenticity,Consumer profiling,related to,4,Extraction,Personal data
+6,Authenticity,Consumer profiling,related to,4,Extraction,Surveillance
+6,Authenticity,Consumer profiling,related to,4,Extraction,Privacy
+6,Authenticity,Narcissism,related to,4,Extraction,Self-disclosure
+6,Authenticity,Self - image,related to,4,Extraction,Digital identity
+6,Authenticity,Self - image,related to,4,Extraction,Personal data
+6,Authenticity,Feedback loops,related to,4,Extraction,Behavioral data
+6,Authenticity,Feedback loops,related to,4,Extraction,Datafication
+6,Authenticity,Synthetic interaction,related to,4,Extraction,Platform-mediated participation
+6,Authenticity,Frictionless answers,related to,5,Epistemology,Knowledge visibility
+6,Authenticity,Frictionless answers,related to,5,Epistemology,Discoverability
+6,Authenticity,Reduced tolerance for uncertainty,related to,5,Epistemology,Discoverability
+7,Resistance,Long tail,related to,7,Resistance,Personal websites
+7,Resistance,Long tail,related to,7,Resistance,Forgotten pages
+7,Resistance,Long tail,related to,7,Resistance,Marginal websites
+7,Resistance,Long tail,related to,7,Resistance,Low visibility
+7,Resistance,Long tail,related to,7,Resistance,Unmonetized content
+7,Resistance,Long tail,related to,7,Resistance,Non-optimized content
+7,Resistance,Digital fragments,related to,7,Resistance,Forgotten pages
+7,Resistance,Digital fragments,related to,7,Resistance,Digital memory
+7,Resistance,Digital fragments,related to,7,Resistance,Cultural residue
+7,Resistance,Digital fragments,related to,7,Resistance,Existence
+7,Resistance,Cultural residue,related to,7,Resistance,Digital memory
+7,Resistance,Authenticity,related to,7,Resistance,Personal websites
+7,Resistance,Authenticity,related to,7,Resistance,Non-optimized content
+7,Resistance,Authenticity,related to,7,Resistance,Existence
+7,Resistance,Persistence,related to,7,Resistance,Forgotten pages
+7,Resistance,Persistence,related to,7,Resistance,Digital memory
+7,Resistance,Persistence,related to,7,Resistance,Personal websites
+7,Resistance,Persistence,related to,7,Resistance,Existence
+7,Resistance,Non-optimized content,related to,7,Resistance,Low visibility
+7,Resistance,Non-optimized content,related to,7,Resistance,Unmonetized content
+7,Resistance,Unmonetized content,related to,7,Resistance,Marginal websites
+7,Resistance,Personal websites,related to,7,Resistance,Forgotten pages
+7,Resistance,Personal websites,related to,7,Resistance,Digital memory
+7,Resistance,Low visibility,related to,7,Resistance,Marginal websites
+7,Resistance,AI agents,related to,7,Resistance,Long tail
+7,Resistance,AI agents,related to,7,Resistance,Marginal websites
+7,Resistance,Long tail,related to,1,Ownership,Platform monopolies
+7,Resistance,Long tail,related to,1,Ownership,Gatekeeping
+7,Resistance,Non-optimized content,related to,6,Authenticity,Algorithmic curation
+7,Resistance,Non-optimized content,related to,6,Authenticity,Engagement optimization
+7,Resistance,Unmonetized content,related to,4,Extraction,Data commodification
+7,Resistance,Unmonetized content,related to,4,Extraction,Data economy
+7,Resistance,Unmonetized content,related to,6,Authenticity,Advertising machine
+7,Resistance,Personal websites,related to,5,Epistemology,Internet Archive
+7,Resistance,Personal websites,related to,5,Epistemology,Web archives
+7,Resistance,Forgotten pages,related to,5,Epistemology,Web archives
+7,Resistance,Forgotten pages,related to,5,Epistemology,Digital preservation
+7,Resistance,Digital memory,related to,5,Epistemology,Internet Archive
+7,Resistance,Digital memory,related to,5,Epistemology,Digital preservation
+7,Resistance,Cultural residue,related to,5,Epistemology,Digital canon
+7,Resistance,Low visibility,related to,5,Epistemology,Discoverability
+7,Resistance,Low visibility,related to,1,Ownership,Gatekeeping
+7,Resistance,Marginal websites,related to,5,Epistemology,Discoverability
+7,Resistance,Persistence,related to,3,Geopolitics,Resilience
+7,Resistance,Authenticity,related to,6,Authenticity,Human - bot interaction
+7,Resistance,Authenticity,related to,6,Authenticity,AI agents

@@ -1,0 +1,114 @@
+Floor number,Layer,Keyword
+1,Ownership,Physical infrastructure
+1,Ownership,Submarine cables
+1,Ownership,Satellites
+1,Ownership,Big Tech
+1,Ownership,Privatization
+1,Ownership,Cable Consortia
+1,Ownership,Landing Point
+1,Ownership,Ground stations
+1,Ownership,Binary code
+1,Ownership,Network operators
+1,Ownership,Internet backbone
+1,Ownership,Platform monopolies
+1,Ownership,Corporate control
+1,Ownership,Oligopoly
+1,Ownership,Gatekeeping
+1,Ownership,Power concentration
+1,Ownership,Hyperscalers
+1,Ownership,Communication sovereignty
+1,Ownership,Datacenter
+2,Accessibility,Connectivity
+2,Accessibility,Internet availability
+2,Accessibility,State filtering
+2,Accessibility,Protocols
+2,Accessibility,IP allocation
+2,Accessibility,Regional inequality
+2,Accessibility,Geographic distribution
+2,Accessibility,Bandwidth
+2,Accessibility,Network coverage
+2,Accessibility,Affordability
+2,Accessibility,Geoblocking
+2,Accessibility,Internet shutdowns
+2,Accessibility,Digital borders
+2,Accessibility,Internet fragmentation
+2,Accessibility,Censorship
+3,Geopolitics,Hybrid warfare
+3,Geopolitics,Cyberattacks
+3,Geopolitics,Critical infrastructure
+3,Geopolitics,Cyber-physical systems
+3,Geopolitics,Infrastructure disruption
+3,Geopolitics,Service outages
+3,Geopolitics,System failure
+3,Geopolitics,Cascading effects
+3,Geopolitics,Digital conflict
+3,Geopolitics,Physical consequences
+3,Geopolitics,Cyber operations
+3,Geopolitics,Communication disruption
+3,Geopolitics,Network dependency
+3,Geopolitics,Strategic vulnerability
+3,Geopolitics,Geopolitical power
+3,Geopolitics,Operational technology
+3,Geopolitics,Critical services
+3,Geopolitics,Systemic interdependence
+3,Geopolitics,Resilience
+4,Extraction,Public sphere
+4,Extraction,Democratic participation
+4,Extraction,Platform-mediated participation
+4,Extraction,Cost of participation
+4,Extraction,Self-disclosure
+4,Extraction,Digital identity
+4,Extraction,Personal data
+4,Extraction,Datafication
+4,Extraction,Behavioral data
+4,Extraction,Data extraction
+4,Extraction,Data commodification
+4,Extraction,Data economy
+4,Extraction,Consent
+4,Extraction,Surveillance
+4,Extraction,Privacy
+5,Epistemology,Internet Archive
+5,Epistemology,Web archives
+5,Epistemology,Digital preservation
+5,Epistemology,Archival bias
+5,Epistemology,Language distribution
+5,Epistemology,Linguistic diversity
+5,Epistemology,Dominant languages
+5,Epistemology,Language barriers
+5,Epistemology,Web content
+5,Epistemology,Cultural representation
+5,Epistemology,Knowledge visibility
+5,Epistemology,Discoverability
+5,Epistemology,Digital memory
+5,Epistemology,Digital canon
+6,Authenticity,Human - bot interaction
+6,Authenticity,AI agents
+6,Authenticity,Algorithmic reflection
+6,Authenticity,Personalization
+6,Authenticity,Recommendation systems
+6,Authenticity,Algorithmic curation
+6,Authenticity,Engagement optimization
+6,Authenticity,Advertising machine
+6,Authenticity,Attention economy
+6,Authenticity,Consumer profiling
+6,Authenticity,Narcissism
+6,Authenticity,Self - image
+6,Authenticity,Feedback loops
+6,Authenticity,Synthetic interaction
+6,Authenticity,Frictionless answers
+6,Authenticity,Reduced tolerance for uncertainty
+6,Authenticity,Accelerated time
+7,Resistance,Long tail
+7,Resistance,Digital fragments
+7,Resistance,Cultural residue
+7,Resistance,Authenticity
+7,Resistance,Persistence
+7,Resistance,Non-optimized content
+7,Resistance,Unmonetized content
+7,Resistance,Personal websites
+7,Resistance,Forgotten pages
+7,Resistance,Digital memory
+7,Resistance,Low visibility
+7,Resistance,Marginal websites
+7,Resistance,AI agents
+7,Resistance,Existence

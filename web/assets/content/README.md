@@ -1,13 +1,6 @@
-# Published runtime assets
+# Published atlas assets
 
-This folder contains the browser-ready subset of the research materials used by
-the public site. The original source folders can remain local:
+- `submarine-cables/` contains the cable records, coastline, figures, original Python cells, and downloadable spreadsheet.
+- `ipv4-atlas/` contains the storyboard, its records, the preview maps, and the downloadable PDFs.
 
-- `piano-01/` contains the cable records, coastline, selected notebook figures,
-  and spreadsheet used by the cable floor and desktop.
-- `piano-03/` contains the storyboard, its records, preview maps, and linked
-  map PDFs used by the IPv4 floor.
-
-When those source materials change, refresh these runtime copies and keep their
-relative paths intact. The website does not load files from the repository's
-`material/` or `web/data/` folders.
+When refreshing a figure or plate, keep the published filenames or update the corresponding references in `submarine-cables/cables.json` or `ipv4-atlas/metadata/storyboard.json`. The research sources are in `archive/material/`.

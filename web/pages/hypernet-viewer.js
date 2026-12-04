@@ -227,7 +227,7 @@ async function startViewer() {
     status.hidden = false;
   });
 
-  const { scene: model } = await new GLTFLoader().loadAsync(new URL('../assets/models/vortex-duplicate.glb', import.meta.url).href);
+  const { scene: model } = await new GLTFLoader().loadAsync(new URL('../assets/models/hypernet-vortex.glb', import.meta.url).href);
   const bounds = new THREE.Box3().setFromObject(model);
   const size = bounds.getSize(new THREE.Vector3());
   const longestSide = Math.max(size.x, size.y, size.z);
@@ -275,7 +275,7 @@ async function startViewer() {
   const keywords = new Map();
   const layerNames = new Map();
   try {
-    const response = await fetch(new URL('../data/excel/hypernet_layer_keywords.csv', import.meta.url));
+    const response = await fetch(new URL('../data/hypernet/layer-keywords.csv', import.meta.url));
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     for (const row of (await response.text()).trim().split(/\r?\n/).slice(1)) {
       const [floor, layer, keyword] = row.split(',');
@@ -362,7 +362,7 @@ async function startViewer() {
   ]));
   const relationsByTerm = new Map(orderedTerms.map(term => [term, []]));
   try {
-    const response = await fetch(new URL('../data/excel/hypernet_keyword_connections.csv', import.meta.url));
+    const response = await fetch(new URL('../data/hypernet/keyword-connections.csv', import.meta.url));
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     for (const row of (await response.text()).trim().split(/\r?\n/).slice(1)) {
       const [floorA, , keywordA, relationship, floorB, , keywordB] = row.split(',');
@@ -1616,8 +1616,8 @@ async function startViewer() {
     atlas.renderOrder=3;
     // Match source coordinates, inheriting any transforms on the source mesh.
     surface.add(atlas);
-    const {createSpatialAtlas}=await import('../spatial-atlas.js?v=runtime-2');
-    atlasController = await createSpatialAtlas(atlasCanvas,document.querySelector('#spatial-play'),document.querySelector('#spatial-status'),new URL('../assets/content/piano-03/',import.meta.url));
+    const {createSpatialAtlas}=await import('./ipv4-atlas.js?v=runtime-2');
+    atlasController = await createSpatialAtlas(atlasCanvas,document.querySelector('#spatial-play'),document.querySelector('#spatial-status'),new URL('../assets/content/ipv4-atlas/',import.meta.url));
     registerAtlasFrame(2, atlasCanvas, 'IPv4 geographies atlas');
     // Plane 01 is the highest exported elevation, separate from the IPv4 floor.
     const firstVertices=[];
@@ -1634,7 +1634,7 @@ async function startViewer() {
     const firstTexture=new THREE.CanvasTexture(firstCanvas);firstTexture.colorSpace=THREE.SRGBColorSpace;firstTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
     const firstMaterial=material.clone();firstMaterial.map=firstTexture;
     const firstAtlas=new THREE.Mesh(firstGeometry,firstMaterial);firstAtlas.name='Submarine cables / first plane';firstAtlas.userData.contentPlane=0;firstAtlas.renderOrder=3;surface.add(firstAtlas);
-    const {createCableAtlas}=await import('../cable-atlas.js?v=wall-only');
+    const {createCableAtlas}=await import('./submarine-cable-atlas.js?v=wall-only');
     try {
       await createCableAtlas(firstCanvas);
       cableTexture = firstTexture;
@@ -1646,7 +1646,7 @@ async function startViewer() {
       context.fillStyle='#f3f1dd';context.font='24px monospace';context.fillText('CABLE DATA UNAVAILABLE',25,85);
       loadWarnings.push('3D viewer ready; some map data is unavailable.');
     }
-    const {createExploration}=await import('./explore.js?v=mobile-layout');
+    const {createExploration}=await import('./room-navigation.js?v=mobile-layout');
     exploration=createExploration({THREE,model,surface,texture:atlasTexture,barcodePatterns,layerStories,planeTextures:new Map([[0,firstTexture],[2,atlasTexture]]),orbitCamera:camera,controls,onCamera:next=>{activeCamera=next;},onLevel:index=>{
       roomIndex = index;
       if (viewer.dataset.view === 'explore') syncPlaneSelector(index);

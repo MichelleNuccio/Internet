@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {OWNERSHIP_COLORS} from './animation.js';
+import {OWNERSHIP_COLORS} from './cable-scene.js';
 
 // Match Three.js SphereGeometry UVs to an equirectangular lon/lat texture.
 export function lonLatVector(lon,lat,radius=1){
@@ -36,7 +36,7 @@ export async function createCableGlobe({canvas,records,onSelect=()=>{}}){
   scene.add(new THREE.AmbientLight(0xc5d7ff,2.5));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(-3,3,4);scene.add(light);
   const textureCanvas=document.createElement('canvas');textureCanvas.width=2048;textureCanvas.height=1024;const ctx=textureCanvas.getContext('2d');
   ctx.fillStyle='#0000bc';ctx.fillRect(0,0,2048,1024);
-  const response=await fetch(new URL('../assets/content/piano-01/world-land.json',import.meta.url));if(!response.ok)throw Error('Coastline reference unavailable');const world=await response.json();
+  const response=await fetch(new URL('../assets/content/submarine-cables/world-land.json',import.meta.url));if(!response.ok)throw Error('Coastline reference unavailable');const world=await response.json();
   for(const ring of world.rings){ctx.beginPath();ring.forEach(([lon,lat],i)=>{const x=(lon+180)/360*2048,y=(90-lat)/180*1024;if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);});ctx.closePath();ctx.fillStyle='#4444fa';ctx.fill();ctx.strokeStyle='#a2aaff';ctx.lineWidth=.9;ctx.stroke();}
   ctx.strokeStyle='#a4b3ff44';ctx.lineWidth=1;for(let x=0;x<2048;x+=2048/12){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,1024);ctx.stroke();}for(let y=0;y<1024;y+=1024/6){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(2048,y);ctx.stroke();}
   const texture=new THREE.CanvasTexture(textureCanvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
