@@ -1,9 +1,10 @@
-export function createExploration({THREE, model, surface, texture, planeTextures=new Map([[2,texture]]), orbitCamera, controls, onCamera, onLevel, barcodePatterns, layerStories}) {
+export function createExploration({THREE, model, surface, texture, planeTextures=new Map([[2,texture]]), orbitCamera, controls, onCamera, onLevel, barcodePatterns, layerStories, ownershipProjection}) {
   const enter=document.querySelector('#enter-vortex'), levelsUI=document.querySelector('#level-list');
   const rotation=document.querySelector('#rotation'), stretch=document.querySelector('#wall-height');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let inside=false, chosen=2, yaw=0, pitch=-.22, drag=null, wallFactor=1, shouldOrbit=!reduce, transition=null;
   const keys=new Set(), walls=[], originals=[];
+  const ownershipWalls = [];
   let entry = null;
   const entryDuration = 1.25;
   model.updateMatrixWorld(true);
@@ -33,7 +34,7 @@ export function createExploration({THREE, model, surface, texture, planeTextures
     return new THREE.MeshBasicMaterial({map});
   });
 
-  function makeStoryPanel(story) {
+  function makeStoryPanel(story, playable) {
     const canvas = document.createElement('canvas');
     canvas.width = 1200;
     canvas.height = 380;
@@ -56,10 +57,17 @@ export function createExploration({THREE, model, surface, texture, planeTextures
       }
     }
     lines.push(line);
-    const lineHeight = Math.min(42, (canvas.height - 52) / lines.length);
+    const lineHeight = Math.min(42, (canvas.height - (playable ? 160 : 52)) / lines.length);
     lines.forEach((text, index) => {
       context.fillText(text, canvas.width / 2, canvas.height / 2 + (index - (lines.length - 1) / 2) * lineHeight);
     });
+    if (playable) {
+      context.font = '600 34px monospace';
+      context.fillText('OWNERSHIP', canvas.width / 2, 58);
+      context.fillStyle = '#00ff00';
+      context.font = '500 32px monospace';
+      context.fillText('▶', canvas.width / 2, 342);
+    }
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     return new THREE.Mesh(barcodeGeometry, new THREE.MeshBasicMaterial({map}));
@@ -134,7 +142,7 @@ export function createExploration({THREE, model, surface, texture, planeTextures
       barcode.position.copy(wallCenter);
       barcode.rotation.y = wallAngle;
       rooms.add(barcode);
-      const storyPanel = edge === frontEdge && layerStories[index] ? makeStoryPanel(layerStories[index]) : null;
+      const storyPanel = edge === frontEdge && layerStories[index] ? makeStoryPanel(layerStories[index], index === 0 && ownershipProjection) : null;
       if (storyPanel) {
         storyPanel.position.copy(wallCenter);
         storyPanel.position.lerp(center, .005);
@@ -152,7 +160,21 @@ export function createExploration({THREE, model, surface, texture, planeTextures
         fitWallPanel(panel, width, wallHeight, height);
         rooms.add(panel);
       }
-      walls.push({wall,border,panel,barcode,storyPanel,width,height,wallHeight,interiorHeight,material,index});
+      let projectionPanel = null;
+      if (index === 0 && ownershipProjection) {
+        const order = (edge - frontEdge + roomCorners.length) % roomCorners.length;
+        const canvas = ownershipProjection.addWall(width, interiorHeight, order, () => { projectionTexture.needsUpdate = true; });
+        const projectionTexture = new THREE.CanvasTexture(canvas);
+        projectionTexture.colorSpace = THREE.SRGBColorSpace;
+        projectionTexture.anisotropy = texture?.anisotropy ?? 1;
+        projectionPanel = new THREE.Mesh(barcodeGeometry, new THREE.MeshBasicMaterial({map: projectionTexture}));
+        projectionPanel.position.copy(wallCenter).lerp(center, .012);
+        projectionPanel.rotation.y = wallAngle;
+        projectionPanel.visible = false;
+        rooms.add(projectionPanel);
+        ownershipWalls[order] = projectionPanel;
+      }
+      walls.push({wall,border,panel,barcode,storyPanel,projectionPanel,width,height,wallHeight,interiorHeight,material,index});
     }
     const button=document.createElement('button');button.type='button';
     const number=document.createElement('span');number.textContent=String(index+1).padStart(2,'0');
@@ -165,6 +187,7 @@ export function createExploration({THREE, model, surface, texture, planeTextures
   const selectionOutline=new THREE.LineLoop(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x00ff00,depthTest:false,transparent:true,opacity:1}));
   selectionOutline.name='Selected plane outline';selectionOutline.renderOrder=20;rooms.add(selectionOutline);
   const eye=new THREE.PerspectiveCamera(76,1,.001,40);eye.rotation.order='YXZ';
+  const framingTarget = new THREE.Vector3();
   const worldCenter=index=>surface.localToWorld(levels[index].center.clone());
   const face=()=>{eye.rotation.set(pitch,yaw,0,'YXZ');};
   function setOriginalMaterials(active){
@@ -196,7 +219,7 @@ export function createExploration({THREE, model, surface, texture, planeTextures
       floor.position.y = height - interiorHeight * wallFactor / 2;
       ceiling.position.y = height + interiorHeight * wallFactor / 2;
     });
-    for (const {wall,border,panel,barcode,storyPanel,width,height,wallHeight,interiorHeight,material,index} of walls) {
+    for (const {wall,border,panel,barcode,storyPanel,projectionPanel,width,height,wallHeight,interiorHeight,material,index} of walls) {
       const active = index === chosen;
       const enclosed = inside && active;
       const heightNow = (enclosed ? interiorHeight : wallHeight) * wallFactor;
@@ -217,7 +240,8 @@ export function createExploration({THREE, model, surface, texture, planeTextures
       border.geometry = new THREE.EdgesGeometry(wall.geometry);
       barcode.position.y = base + heightNow / 2;
       barcode.scale.set(width, heightNow, 1);
-      barcode.visible = enclosed && shown;
+      const projecting = projectionPanel && ownershipProjection.started;
+      barcode.visible = enclosed && shown && !projecting;
       if (storyPanel) {
         const storyWidth = Math.min(width * .78, heightNow * .78 * 1200 / 380);
         storyPanel.position.y = barcode.position.y;
@@ -229,6 +253,11 @@ export function createExploration({THREE, model, surface, texture, planeTextures
         panel.visible = shown && !inside;
         panel.material.opacity = active ? (inside ? 1 : .80) : .09;
       }
+      if (projectionPanel) {
+        projectionPanel.position.y = base + heightNow / 2;
+        projectionPanel.scale.set(width, heightNow, 1);
+        projectionPanel.visible = enclosed && shown && projecting;
+      }
     }
   }
 
@@ -239,6 +268,7 @@ export function createExploration({THREE, model, surface, texture, planeTextures
     document.querySelector('#level-menu-help').textContent=inside?'Choose a level to move between its walls.':'Select to highlight. INHABIT to go inside.';
     selectionOutline.geometry.dispose();
     selectionOutline.geometry=new THREE.BufferGeometry().setFromPoints(levels[chosen].corners.map(p=>p.clone().add(new THREE.Vector3(0,.00005,0))));
+    ownershipProjection?.setActive(inside && chosen === 0);
     refreshContentVisibility();
   }
   function selectLevel(index){
@@ -296,7 +326,41 @@ export function createExploration({THREE, model, surface, texture, planeTextures
   const field=document.querySelector('#field');
   field.addEventListener('pointerdown',e=>{if(!inside||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch};field.setPointerCapture(e.pointerId);});
   field.addEventListener('pointermove',e=>{if(!inside||!drag||drag.id!==e.pointerId)return;yaw=drag.yaw-(e.clientX-drag.x)*.005;pitch=THREE.MathUtils.clamp(drag.pitch-(e.clientY-drag.y)*.005,-1.45,1.45);face();});
-  const stop=()=>{drag=null;};field.addEventListener('pointerup',stop);field.addEventListener('pointercancel',stop);field.addEventListener('lostpointercapture',stop);
+  const stop=()=>{drag=null;};
+  const storyRay = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const ownershipStory = walls.find(wall => wall.index === 0 && wall.storyPanel)?.storyPanel;
+  function canStartProjection() {
+    return inside && chosen === 0 && ownershipProjection && !ownershipProjection.started && ownershipStory?.visible;
+  }
+  function hitsStory(event) {
+    const bounds = field.getBoundingClientRect();
+    pointer.set((event.clientX - bounds.left) / bounds.width * 2 - 1, 1 - (event.clientY - bounds.top) / bounds.height * 2);
+    eye.updateMatrixWorld();
+    ownershipStory.updateWorldMatrix(true, false);
+    storyRay.setFromCamera(pointer, eye);
+    return storyRay.intersectObject(ownershipStory).length > 0;
+  }
+  function startProjection() {
+    if (ownershipProjection.start()) updateRoomLayout();
+    field.style.removeProperty('cursor');
+  }
+  field.addEventListener('pointermove', event => {
+    field.style.cursor = !drag && canStartProjection() && hitsStory(event) ? 'pointer' : '';
+  });
+  field.addEventListener('pointerup', event => {
+    const clicked = drag?.id === event.pointerId && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 5;
+    stop();
+    if (clicked && canStartProjection() && hitsStory(event)) startProjection();
+  });
+  field.addEventListener('keydown', event => {
+    if ((event.key === 'Enter' || event.key === ' ') && canStartProjection()) {
+      event.preventDefault();
+      startProjection();
+    }
+  });
+  field.addEventListener('pointercancel',stop);
+  field.addEventListener('lostpointercapture',stop);
   field.addEventListener('wheel',e=>{if(!inside)return;e.preventDefault();move(0,0,-Math.sign(e.deltaY),.22);},{passive:false});
   window.addEventListener('storyboard-toggle',()=>{keys.clear();stop();});
   window.addEventListener('keydown',e=>{
@@ -322,6 +386,8 @@ export function createExploration({THREE, model, surface, texture, planeTextures
   return {exit,resize,roomFov: () => eye.fov,visit(index, focus, animateEntry){
     if (levels[index] && (!inside || chosen !== index)) enterLevel(index, focus, animateEntry);
   },update(dt, elapsed = dt){
+    const frameOwnership = inside && chosen === 0 && wallFactor > 0 && ownershipProjection;
+    if (frameOwnership) ownershipProjection.update(dt);
     if(!inside&&transition){
       const factor=1-Math.exp(-dt*8);
       orbitCamera.position.lerp(transition.position,factor);controls.target.lerp(transition.target,factor);controls.update(0);
@@ -346,6 +412,14 @@ export function createExploration({THREE, model, surface, texture, planeTextures
         eye.position.z = center.z;
         refreshLevel();
       }
+    }
+    const target = frameOwnership && chosen === 0 && ownershipProjection.globeTarget;
+    if (target && !entry) {
+      framingTarget.set(target.x, target.y, 0);
+      ownershipWalls[target.order].localToWorld(framingTarget).sub(eye.position);
+      yaw = Math.atan2(-framingTarget.x, -framingTarget.z);
+      pitch = Math.atan2(framingTarget.y, Math.hypot(framingTarget.x, framingTarget.z));
+      face();
     }
   }};
 }

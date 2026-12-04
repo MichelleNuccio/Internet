@@ -752,6 +752,7 @@ async function startViewer() {
   let roomEntryFromQuestioning = false;
   let pendingRoom = 0;
   let foldingRoom = null;
+  let libraryLayer = 0;
   function syncPlaneSelector(index) {
     if (index >= 0) planePosition.value = String(index + 1);
     planePosition.setAttribute('aria-valuetext', planeStops[index]?.textContent ?? 'All planes');
@@ -774,6 +775,11 @@ async function startViewer() {
         viewPosition.value = String(currentViewIndex());
       }
       exploration?.visit(index, focus);
+    } else if (viewer.dataset.view === 'library') {
+      if (!planeStops[index]) return;
+      libraryLayer = index;
+      syncPlaneSelector(index);
+      if (focus) openLayerWindow(index);
     } else {
       focusPlane(index);
     }
@@ -788,6 +794,9 @@ async function startViewer() {
   const selectPlaneFromRange = () => selectPlane(Number(planePosition.value) - 1, false);
   planePosition.addEventListener('input', selectPlaneFromRange);
   planePosition.addEventListener('click', selectPlaneFromRange);
+  planePosition.addEventListener('change', () => {
+    if (viewer.dataset.view === 'library') selectPlane(Number(planePosition.value) - 1, true);
+  });
   const conceptLinks = makeField(connections, .38, 0xffa3ff);
   const termMarkers = makeField(markers, .85, 0x00ff00);
   const gridCoordinates = [];
@@ -824,6 +833,7 @@ async function startViewer() {
     return bands;
   });
   const atlasFrames = new Map();
+  const storyByLayer = [];
   const storyDialog = document.querySelector('#unfold-story');
   const storyTitle = document.querySelector('#unfold-story-title');
   const storyContent = document.querySelector('#unfold-story-content');
@@ -845,12 +855,9 @@ async function startViewer() {
     barcode.style.backgroundImage = `linear-gradient(90deg, ${bars.join(',')})`;
     strip.append(caption, barcode);
     const content = document.createElement('section');
+    storyByLayer[index] = content;
     barcode.addEventListener('click', () => foldIntoRoom(barcode, index));
-    caption.addEventListener('click', () => {
-      storyTitle.textContent = planeStops[index].textContent;
-      storyContent.replaceChildren(content);
-      storyDialog.showModal();
-    });
+    caption.addEventListener('click', () => openLayerStory(index));
 
     const cover = document.createElement('div');
     cover.className = 'film-frame film-cover';
@@ -877,6 +884,155 @@ async function startViewer() {
     }
     return strip;
   });
+  function openLayerStory(index) {
+    if (storyDialog.open) return;
+    storyTitle.textContent = planeStops[index].textContent;
+    storyContent.replaceChildren(storyByLayer[index]);
+    storyDialog.showModal();
+  }
+
+  const layerWindows = new Map();
+  let layerWindowDepth = 0;
+  new ResizeObserver(() => {
+    for (const panel of layerWindows.values()) {
+      if (panel.classList.contains('is-maximized')) continue;
+      panel.style.left = `${Math.min(panel.offsetLeft, Math.max(0, viewer.clientWidth - panel.offsetWidth))}px`;
+      panel.style.top = `${Math.min(panel.offsetTop, Math.max(0, viewer.clientHeight - panel.offsetHeight))}px`;
+    }
+  }).observe(viewer);
+
+  function openLayerWindow(index) {
+    if (index === 0) {
+      for (const [mode, title] of [
+        ['cables', 'Submarine cables & bathymetry'],
+        ['satellites', 'Internet satellites'],
+        ['chart', 'Cable length by activation year'],
+      ]) showLayerWindow(index, mode, title);
+      return;
+    }
+    showLayerWindow(index, index, planeStops[index].textContent);
+  }
+
+  function showLayerWindow(index, key, title) {
+    const existing = layerWindows.get(key);
+    if (existing) {
+      existing.style.zIndex = String(++layerWindowDepth);
+      existing.querySelector('header').focus({preventScroll:true});
+      return;
+    }
+    const panel = document.createElement('section');
+    panel.className = 'layer-window';
+    const header = document.createElement('header');
+    header.tabIndex = 0;
+    const heading = document.createElement('h2');
+    heading.id = `explore-window-title-${key}`;
+    heading.textContent = title;
+    panel.setAttribute('aria-labelledby', heading.id);
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = '×';
+    close.setAttribute('aria-label', `Close ${heading.textContent}`);
+    close.addEventListener('click', () => {
+      layerWindows.delete(key);
+      panel.remove();
+      planeStops[index].focus({preventScroll:true});
+    });
+    const actions = document.createElement('div');
+    actions.className = 'layer-window-actions';
+    const maximize = document.createElement('button');
+    maximize.type = 'button';
+    maximize.textContent = '□';
+    maximize.setAttribute('aria-label', `Maximize ${title}`);
+    maximize.setAttribute('aria-pressed', 'false');
+    maximize.addEventListener('click', () => {
+      const expanded = panel.classList.toggle('is-maximized');
+      maximize.textContent = expanded ? '❐' : '□';
+      maximize.setAttribute('aria-label', `${expanded ? 'Restore' : 'Maximize'} ${title}`);
+      maximize.setAttribute('aria-pressed', String(expanded));
+    });
+    if (key !== 'chart') actions.append(maximize);
+    actions.append(close);
+    header.append(heading, actions);
+    const body = document.createElement('div');
+    body.className = 'layer-window-content';
+    if (index === 0) {
+      panel.dataset.visualization = key;
+      body.classList.add('layer-window-embed');
+      const frame = document.createElement('iframe');
+      frame.title = title;
+      frame.src = `../../maps/1.Ownership/preview/index.html?v=window-edges&embed=${key}`;
+      body.append(frame);
+    } else {
+      body.append(storyByLayer[index]);
+      exposeAtlasFrame(index);
+    }
+    panel.append(header, body);
+    document.querySelector('#explore-windows').append(panel);
+    layerWindows.set(key, panel);
+    const front = () => { panel.style.zIndex = String(++layerWindowDepth); };
+    const place = (left, top) => {
+      panel.style.left = `${THREE.MathUtils.clamp(left, 0, Math.max(0, viewer.clientWidth - panel.offsetWidth))}px`;
+      panel.style.top = `${THREE.MathUtils.clamp(top, 0, Math.max(0, viewer.clientHeight - panel.offsetHeight))}px`;
+    };
+    const step = (layerWindows.size - 1) * 20;
+    const available = viewer.clientWidth - panel.offsetWidth;
+    if (index === 0 && viewer.clientWidth >= 720) {
+      const gap = 25;
+      const left = key === 'chart' ? available * .38 :
+        viewer.clientWidth / 2 + (key === 'cables' ? -panel.offsetWidth - gap : gap * .40);
+      const top = key === 'cables' ? .07 : key === 'satellites' ? .13 : .59;
+      place(left, viewer.clientHeight * top);
+    } else {
+      place(available / 2 + step, viewer.clientHeight * .14 + step);
+    }
+    front();
+    panel.addEventListener('pointerdown', front);
+    panel.addEventListener('focusin', front);
+    const frame = body.querySelector('iframe');
+    frame?.addEventListener('load', () => frame.contentDocument?.addEventListener('pointerdown', front));
+    const clamp = THREE.MathUtils.clamp;
+    function trackPointer(handle, apply) {
+      handle.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || event.target.closest('button') || panel.classList.contains('is-maximized')) return;
+        event.preventDefault();
+        if (handle === header) header.focus({preventScroll:true});
+        const {offsetLeft, offsetTop, offsetWidth, offsetHeight} = panel;
+        const startX = event.clientX;
+        const startY = event.clientY;
+        viewer.classList.add('moving-layer-window');
+        handle.setPointerCapture(event.pointerId);
+        const move = pointer => {
+          if (pointer.pointerId === event.pointerId) {
+            apply(pointer.clientX - startX, pointer.clientY - startY, offsetLeft, offsetTop, offsetWidth, offsetHeight);
+          }
+        };
+        handle.addEventListener('pointermove', move);
+        handle.addEventListener('lostpointercapture', () => {
+          handle.removeEventListener('pointermove', move);
+          viewer.classList.remove('moving-layer-window');
+        }, {once:true});
+      });
+    }
+    trackPointer(header, (x, y, left, top) => place(left + x, top + y));
+    for (const edge of key === 'chart' ? [] : ['top', 'right', 'bottom', 'left']) {
+      const handle = document.createElement('div');
+      handle.className = `layer-window-edge edge-${edge}`;
+      panel.append(handle);
+      trackPointer(handle, (dx, dy, left, top, width, height) => {
+        const right = left + width;
+        const bottom = top + height;
+        const minWidth = Math.min(240, viewer.clientWidth * .9);
+        const minHeight = Math.min(140, viewer.clientHeight);
+        if (edge === 'left') left = clamp(left + dx, 0, Math.max(0, right - minWidth));
+        if (edge === 'top') top = clamp(top + dy, 0, Math.max(0, bottom - minHeight));
+        panel.style.left = `${left}px`;
+        panel.style.top = `${top}px`;
+        panel.style.width = `${edge === 'right' ? clamp(width + dx, minWidth, viewer.clientWidth - left) : right - left}px`;
+        panel.style.height = `${edge === 'bottom' ? clamp(height + dy, minHeight, viewer.clientHeight - top) : bottom - top}px`;
+      });
+    }
+    header.focus({preventScroll:true});
+  }
   unfoldStrips.append(...filmTracks);
 
   const filmSources = new Map();
@@ -994,6 +1150,13 @@ async function startViewer() {
     const selected = viewStops[index];
     const view = selected.dataset.view;
     const exploring = view === 'explore';
+    const library = view === 'library';
+    if (!library && layerWindows.size) {
+      for (const panel of layerWindows.values()) panel.remove();
+      layerWindows.clear();
+      layerWindowDepth = 0;
+      viewer.classList.remove('moving-layer-window');
+    }
     const system = view === 'system';
     const section = view === 'section';
     const previous = viewer.dataset.view;
@@ -1007,14 +1170,17 @@ async function startViewer() {
       elapsed: 0,
     } : null;
     viewer.dataset.view = view;
+    renderer.setClearColor(library ? 0x000000 : 0x050505);
     viewer.classList.remove('is-forming');
     viewPosition.setAttribute('aria-valuetext', selected.textContent);
     for (const stop of viewStops) stop.setAttribute('aria-current', String(stop === selected));
     viewSelector.hidden = false;
-    planeSelector.hidden = view !== 'concept' && !exploring;
-    planeSelector.setAttribute('aria-label', exploring ? 'Inhabit rooms' : 'Map planes');
-    planePosition.setAttribute('aria-label', exploring ? 'Room' : 'Map plane');
-    if (!planeSelector.hidden) syncPlaneSelector(exploring ? roomIndex : floors.indexOf(focusedFloor));
+    planeSelector.hidden = view !== 'concept' && !exploring && !library;
+    planeSelector.setAttribute('aria-label', library ? 'Explore layers' : exploring ? 'Inhabit rooms' : 'Map planes');
+    planePosition.setAttribute('aria-label', library ? 'Layer' : exploring ? 'Room' : 'Map plane');
+    if (!planeSelector.hidden) {
+      syncPlaneSelector(library ? libraryLayer : exploring ? roomIndex : floors.indexOf(focusedFloor));
+    }
     const unfolding = view === 'unfold';
     termSelector.hidden = !section || !orderedTerms.length;
     questionSelector.hidden = !questioning;
@@ -1033,7 +1199,7 @@ async function startViewer() {
     }
     construction.visible = system;
     if (construction.visible) formation.draw(1);
-    previews.visible = !exploring && !construction.visible && !unfolding;
+    previews.visible = !exploring && !library && !construction.visible && !unfolding;
     model.visible = exploring;
     labelLayer.hidden = !system && view !== 'concept' && view !== 'section';
     opaqueCube.visible = view === 'brief';
@@ -1481,7 +1647,28 @@ async function startViewer() {
     startUnfoldMotion(motion);
   }
 
+  let blackout = null;
+
   function crossfadeTo(index, traveled = false) {
+    if (viewer.dataset.view === 'explore' && viewStops[index].dataset.view === 'library' && !reducedMotion.matches) {
+      if (blackout) return;
+      const shade = document.createElement('div');
+      shade.className = 'room-blackout';
+      shade.setAttribute('aria-hidden', 'true');
+      document.body.append(shade);
+      blackout = shade;
+      shade.animate([{opacity: 0}, {opacity: 1}], {
+        duration: 230, easing: 'ease-in', fill: 'forwards',
+      }).onfinish = () => {
+        if (blackout !== shade) return;
+        showView(index);
+        shade.animate([{opacity: 1}, {opacity: 1}], {duration: 180}).onfinish = () => {
+          shade.remove();
+          if (blackout === shade) blackout = null;
+        };
+      };
+      return;
+    }
     if (reducedMotion.matches) {
       showView(index);
       return;
@@ -1555,6 +1742,10 @@ async function startViewer() {
     const position = Number(viewPosition.value);
     const current = currentViewIndex();
     const next = Math.round(position);
+    if (blackout && viewStops[next].dataset.view !== 'library') {
+      blackout.remove();
+      blackout = null;
+    }
     if (foldingRoom && next !== current) cancelRoomFold();
     if (roomDeparture && next !== roomDeparture.index) roomDeparture = null;
     if (roomApproach && next !== roomApproach.index) {
@@ -1687,8 +1878,15 @@ async function startViewer() {
       context.fillStyle='#f3f1dd';context.font='24px monospace';context.fillText('CABLE DATA UNAVAILABLE',25,85);
       loadWarnings.push('3D viewer ready; some map data is unavailable.');
     }
-    const {createExploration}=await import('./room-navigation.js?v=mobile-layout');
-    exploration=createExploration({THREE,model,surface,texture:atlasTexture,barcodePatterns,layerStories,planeTextures:new Map([[0,firstTexture],[2,atlasTexture]]),orbitCamera:camera,controls,onCamera:next=>{activeCamera=next;},onLevel:index=>{
+    let ownershipProjection;
+    try {
+      const {createOwnershipProjection} = await import('./ownership-projection.js?v=wall-layout');
+      ownershipProjection = await createOwnershipProjection();
+    } catch (error) {
+      console.warn('Ownership projection unavailable:', error);
+    }
+    const {createExploration}=await import('./room-navigation.js?v=wall-satellites');
+    exploration=createExploration({THREE,model,surface,texture:atlasTexture,barcodePatterns,layerStories,ownershipProjection,planeTextures:new Map([[0,firstTexture],[2,atlasTexture]]),orbitCamera:camera,controls,onCamera:next=>{activeCamera=next;},onLevel:index=>{
       roomIndex = index;
       if (viewer.dataset.view === 'explore') syncPlaneSelector(index);
     }});

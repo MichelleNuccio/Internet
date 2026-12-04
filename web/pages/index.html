@@ -7,9 +7,9 @@
   <title>CONNECT: The fragile Internet.</title>
   <meta property="og:title" content="CONNECT: The fragile Internet.">
   <link rel="preload" href="../assets/fonts/Roboto.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="hypernet-viewer.css?v=cut-alphabetical">
+  <link rel="stylesheet" href="hypernet-viewer.css?v=window-maximize">
   <script type="importmap">{"imports":{"three":"../assets/vendor/three/build/three.module.js","three/addons/":"../assets/vendor/three/examples/jsm/"}}</script>
-  <script type="module" src="hypernet-viewer.js?v=connect-title"></script>
+  <script type="module" src="hypernet-viewer.js?v=fixed-chart-window"></script>
   <script type="module" src="connection-intro.js?v=hidden-preview-controls"></script>
 </head>
 <body>
@@ -25,8 +25,11 @@
   </section>
   <main id="viewer" aria-label="Explorable data vortex">
     <canvas id="field" tabindex="0" aria-label="Interactive vortex. Outside: drag to orbit. Inside: drag to look, WASD to move, Q and E to change height."></canvas>
+    <div id="explore-windows"></div>
+
+
     <nav id="view-selector" class="barcode-selector" aria-label="Project views" hidden>
-      <input id="view-position" class="barcode-track" type="range" min="0" max="6" step="0.01" value="0" aria-label="Project view" aria-valuetext="Observe">
+      <input id="view-position" class="barcode-track" type="range" min="0" max="7" step="0.01" value="0" aria-label="Project view" aria-valuetext="Observe">
       <div id="view-stops" class="barcode-stops">
         <button type="button" data-view="system">Observe</button>
         <button type="button" data-view="brief">Understand</button>
@@ -35,6 +38,7 @@
         <button type="button" data-view="vortex">Questioning</button>
         <button type="button" data-view="unfold">Unfold</button>
         <button type="button" data-view="explore">Inhabit</button>
+        <button type="button" data-view="library">Explore</button>
       </div>
     </nav>
     <nav id="face-selector" class="barcode-selector" aria-label="Understand cube faces" hidden>
@@ -86,6 +90,7 @@
         <button id="level-overview">↶ Overview</button>
       </details>
     </nav>
+    <button id="ownership-play" type="button" hidden>Play projection</button>
     <aside class="panel" aria-label="Exploration tools" hidden>
       <details><summary>↗ ANATOMY OF THE FIELD <span>LAYERS</span></summary><fieldset id="layers" disabled><legend>Visible geometry</legend><div id="layer-list"></div></fieldset></details>
       <div class="instrument-row"><button id="spatial-play" type="button" aria-pressed="true">Pause data motion Ⅱ</button><button id="rotation" type="button" aria-pressed="true">Orbit ↻</button></div>

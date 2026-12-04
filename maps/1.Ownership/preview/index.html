@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marine Cables · Ownership</title>
+<link rel="stylesheet" href="preview.css?v=light-chart-caption">
+<script defer src="marine-cables-data.js"></script>
+<script defer src="satellite-data.js?v=launch-years"></script>
+<script defer src="preview.js?v=static-orbits"></script>
+</head>
+<body>
+<main>
+  <header>
+    <div><p class="layer">01 · Ownership</p><h1 id="map-title">Marine Cables</h1></div>
+    <div class="view-controls">
+      <button id="fold" type="button" aria-pressed="false">Fold · Globe</button>
+      <button id="seabed" type="button" aria-pressed="false">3D seabed</button>
+      <button id="relief" type="button" aria-pressed="false">3D relief</button>
+      <button id="reset" type="button">Reset view</button>
+    </div>
+  </header>
+  <nav class="map-modes" aria-label="Visualization">
+    <button id="show-cables" type="button" aria-pressed="true">Submarine cables</button>
+    <button id="show-satellites" type="button" aria-pressed="false">Internet satellites</button>
+  </nav>
+  <section id="satellite-tools" hidden>
+    <div class="satellite-networks">
+      <label>Operator / network <select id="satellite-network"><option value="">All networks</option></select></label>
+      <label>Orbit <select id="satellite-orbit"><option value="">All</option><option value="LEO">LEO · Low</option><option value="MEO">MEO · Medium</option><option value="GEO">GEO · Geostationary</option></select></label>
+      <label>Service <select id="satellite-status"><option value="">All statuses</option><option value="service">Commercial networks</option><option value="deployment">Deployment and testing</option></select></label>
+    </div>
+    <div class="orbit-playback">
+      <button id="orbit-play" type="button">Animate orbits</button>
+      <label>Orbital time <input id="orbit-time" type="range" min="0" max="7200" step="1" value="0" disabled></label>
+      <output id="orbit-clock" for="orbit-time"></output>
+    </div>
+    <button id="satellite-atmosphere" type="button" aria-pressed="false">Atmospheric section</button>
+    <div class="orbit-playback">
+      <label>Satellites launched by <input id="satellite-launch-year" type="range" step="1" aria-describedby="satellite-launch-note"></label>
+      <output id="satellite-launch-readout" for="satellite-launch-year"></output>
+    </div>
+    <p id="satellite-launch-note">Filter the satellites in the orbital snapshot by launch year. Positions are taken from the snapshot.</p>
+    <p id="satellite-note"></p>
+    <p id="atmosphere-note" hidden>Numbered compartments group satellites by network. Altitude uses a nonlinear scale. Horizontal position within a compartment is schematic. <a href="https://science.nasa.gov/earth/earth-atmosphere/earths-atmosphere-a-multi-layered-cake/" target="_blank" rel="noopener">Atmospheric layers · NASA</a></p>
+    <details><summary>Network legend</summary><ul id="satellite-legend"></ul></details>
+    <p id="orbit-message" aria-live="polite"></p>
+    <a id="satellite-catalog" target="_blank" rel="noopener">Orbital catalog CelesTrak</a>
+  </section>
+  <form id="filters">
+    <label>Cable <input id="query" type="search" placeholder="Search by name"></label>
+    <label>Ownership <select id="owner"><option value="">All</option></select></label>
+    <label>Status <select id="status"><option value="">All</option><option value="In service">In service</option><option value="Planned">Planned</option><option value="Unknown">Unknown</option></select></label>
+    <label>Select cable <select id="cable"><option value="">None</option></select></label>
+  </form>
+  <section id="cable-timeline" class="timeline" aria-label="Cable timeline">
+    <div class="timeline-stats">
+      <div><span>Year</span><output id="timeline-readout" for="timeline-year">All</output></div>
+      <div><span>Kilometers in service</span><output id="timeline-km" for="timeline-year">—</output></div>
+    </div>
+    <div class="timeline-controls">
+      <button id="timeline-play" type="button">Play</button>
+      <button id="timeline-all" type="button" aria-pressed="true">All years</button>
+      <label for="timeline-year">Year <input id="timeline-year" type="range" step="1" aria-describedby="timeline-note"></label>
+    </div>
+    <p id="timeline-note">The timeline uses reported service dates. Dotted routes show planned cables. Cables without a date appear in All years.</p>
+    <p class="timeline-note">The total includes cables with a reported year and length. Filters do not change the total.</p>
+  </section>
+  <section id="seabed-controls" class="seabed-controls" hidden>
+    <label>Vertical exaggeration <input id="exaggeration" type="range" min="1" max="10" value="4"></label>
+    <output id="exaggeration-value" for="exaggeration">4×</output>
+    <p>GMRT · Estimated seabed depth along routes</p>
+  </section>
+  <section class="map" aria-label="Interactive map of internet networks">
+    <canvas id="map" tabindex="0" aria-label="Submarine cable routes. Use the arrow keys to rotate the globe or select a cable to explore a route."></canvas>
+    <div class="zoom"><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button></div>
+    <p id="count" aria-live="polite"></p>
+  </section>
+  <section id="cable-chart" aria-labelledby="cable-chart-title">
+    <h2 id="cable-chart-title">Cable length by activation year</h2>
+    <p id="cable-chart-note">Each line represents a cable. The nonlinear scale makes shorter cables easier to see. Colors indicate ownership, and fainter lines indicate planned cables.</p>
+    <div class="cable-chart-scroll">
+      <svg id="cable-chart-plot" viewBox="0 0 1660 310" tabindex="0" aria-labelledby="cable-chart-title" aria-describedby="cable-chart-note"></svg>
+    </div>
+    <p id="cable-chart-status" aria-live="polite"></p>
+  </section>
+  <section id="profile" hidden>
+    <h2>Estimated seabed profile</h2>
+    <canvas id="profile-chart" role="img" aria-label="Estimated seabed depth along the selected cable"></canvas>
+    <p id="profile-summary"></p>
+  </section>
+  <footer>
+    <section class="cable-key"><h2>Owners reported by TeleGeography</h2><ul id="legend"></ul></section>
+    <section class="cable-key"><h2>Symbols and routes</h2><p>+ · Landing point<br>Solid · Single owner or neutral group<br>Dashed · Mixed ownership<br>Dotted · Planned<br>Faint · Unknown status</p><p>GMRT bathymetry · 100 m intervals to −1,000 m, then 250 m intervals to −8,250 m<br>Coastlines · Natural Earth</p></section>
+    <section id="details" aria-live="polite"><h2 id="name">Select a route</h2><p id="info">Click or tap to select. Drag to move, and scroll or use the buttons to zoom.</p><a id="source" target="_blank" rel="noopener" hidden>TeleGeography record</a></section>
+  </footer>
+</main>
+</body>
+</html>
