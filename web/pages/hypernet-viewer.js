@@ -275,7 +275,7 @@ async function startViewer() {
   const keywords = new Map();
   const layerNames = new Map();
   try {
-    const response = await fetch(new URL('../data/hypernet/layer-keywords.csv', import.meta.url));
+    const response = await fetch(new URL('../data/hypernet/layer-keywords.csv', import.meta.url), {cache: 'no-cache'});
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     for (const row of (await response.text()).trim().split(/\r?\n/).slice(1)) {
       const [floor, layer, keyword] = row.split(',');
@@ -292,6 +292,15 @@ async function startViewer() {
   labelLayer.className = 'plane-keywords';
   labelLayer.hidden = true;
   viewer.append(labelLayer);
+  const svgNamespace = 'http://www.w3.org/2000/svg';
+  const connectionLayer = document.createElementNS(svgNamespace, 'svg');
+  connectionLayer.classList.add('cut-connections');
+  connectionLayer.setAttribute('aria-hidden', 'true');
+  const allConnectionsPath = document.createElementNS(svgNamespace, 'path');
+  const selectedConnectionsPath = document.createElementNS(svgNamespace, 'path');
+  selectedConnectionsPath.classList.add('selected-connections');
+  connectionLayer.append(allConnectionsPath, selectedConnectionsPath);
+  labelLayer.prepend(connectionLayer);
   const labels = [];
   const axisCoordinates = [];
   const markers = [];
@@ -360,22 +369,21 @@ async function startViewer() {
   const termsByKey = new Map(orderedTerms.map(term => [
     termKey(floors.indexOf(term.floor) + 1, term.element.textContent), term,
   ]));
+  const keywordRelations = [];
   const relationsByTerm = new Map(orderedTerms.map(term => [term, []]));
   try {
-    const response = await fetch(new URL('../data/hypernet/keyword-connections.csv', import.meta.url));
+    const response = await fetch(new URL('../data/hypernet/keyword-connections.csv', import.meta.url), {cache: 'no-cache'});
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     for (const row of (await response.text()).trim().split(/\r?\n/).slice(1)) {
       const [floorA, , keywordA, relationship, floorB, , keywordB] = row.split(',');
       if (!keywordA || !keywordB || !relationship) continue;
       const sourceKey = termKey(Number(floorA), keywordA);
       const targetKey = termKey(Number(floorB), keywordB);
-      if (sourceKey === '4:platform participation' &&
-          relationship.trim() === 'generates' &&
-          targetKey === '4:data extraction') continue;
       const source = termsByKey.get(sourceKey);
       const target = termsByKey.get(targetKey);
       if (!source || !target) continue;
       const relation = {source, target};
+      keywordRelations.push(relation);
       relationsByTerm.get(source).push(relation);
       if (source !== target) relationsByTerm.get(target).push(relation);
     }
@@ -383,8 +391,6 @@ async function startViewer() {
     console.warn('Keyword connections could not be loaded:', error);
   }
 
-  const sectionLinks = makeField([], .95, 0x00ff00);
-  sectionLinks.renderOrder = 12;
   let selectedTerm = null;
   const relatedTerms = new Set();
   if (orderedTerms.length) {
@@ -397,18 +403,21 @@ async function startViewer() {
       selectedTerm.element.classList.add('selected-term');
       termName.textContent = selectedTerm.element.textContent;
       termPosition.setAttribute('aria-valuetext', termName.textContent);
-      const points = [];
       for (const {source, target} of relationsByTerm.get(selectedTerm)) {
         const related = source === selectedTerm ? target : source;
         relatedTerms.add(related);
         related.element.classList.add('related-term');
-        if (related !== selectedTerm) points.push(source.anchor, target.anchor);
       }
-      sectionLinks.geometry.dispose();
-      sectionLinks.geometry = new THREE.BufferGeometry().setFromPoints(points);
       render();
     };
     termPosition.addEventListener('input', selectTerm);
+    orderedTerms.forEach(({element}, index) => {
+      element.addEventListener('click', () => {
+        if (viewer.dataset.view !== 'section') return;
+        termPosition.value = String(index + 1);
+        selectTerm();
+      });
+    });
     selectTerm();
   }
 
@@ -782,7 +791,7 @@ async function startViewer() {
   }
   const sectionGrid = makeField(gridCoordinates, .42, 0xffa3ff);
   const sectionContent = new THREE.Group();
-  sectionContent.add(sectionGrid, termMarkers.clone(), sectionLinks);
+  sectionContent.add(sectionGrid, termMarkers.clone());
   sectionContent.visible = false;
   scene.add(sectionContent);
   previews.add(opaqueCube, questioningPlanes, questionBanners, unfoldOutlines, cubeOutline, planeOutlines, conceptLinks, termMarkers);
@@ -914,6 +923,7 @@ async function startViewer() {
       for (const {sample, element, floor} of labels) {
         element.hidden = sample >= count || Boolean(concept && focusedFloor && floor !== focusedFloor);
       }
+      const connectionPoints = new Map();
       const visible = labels.filter(label => !label.element.hidden);
       if (section) {
         const priority = label => label === selectedTerm ? 0 : relatedTerms.has(label) ? 1 : 2;
@@ -926,6 +936,7 @@ async function startViewer() {
         projected.project(view);
         const x = (projected.x + 1) * width / 2;
         const y = (1 - projected.y) * height / 2;
+        if (section) connectionPoints.set(element, [x, y]);
         const candidates = [0, -12, 12, -24, 24].flatMap(offset => [
           {left: x + 6, top: y - 6 + offset},
           {left: x - textWidth - 6, top: y - 6 + offset},
@@ -941,6 +952,20 @@ async function startViewer() {
         const {left, top} = free ?? inside[0] ?? candidates[0];
         occupied.push({left, top, right: left + textWidth, bottom: top + 12});
         element.style.transform = `translate(${left}px, ${top}px)`;
+        if (section) connectionPoints.set(element, [left + textWidth / 2, top + 6]);
+      }
+      if (section) {
+        const background = [];
+        const highlighted = [];
+        for (const {source, target} of keywordRelations) {
+          const start = connectionPoints.get(source.element);
+          const end = connectionPoints.get(target.element);
+          if (!start || !end || source === target) continue;
+          const paths = source === selectedTerm || target === selectedTerm ? highlighted : background;
+          paths.push(`M${start[0].toFixed(1)},${start[1].toFixed(1)} L${end[0].toFixed(1)},${end[1].toFixed(1)}`);
+        }
+        allConnectionsPath.setAttribute('d', background.join(' '));
+        selectedConnectionsPath.setAttribute('d', highlighted.join(' '));
       }
     },
   };
